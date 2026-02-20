@@ -1,0 +1,57 @@
+version: '3.8'
+
+services:
+  backend:
+    build: ./backend
+    ports:
+      - "3000:3000"
+    environment:
+      - PORT=3000
+      - MONGO_URI=mongodb://mongo:27017/mobsfDB
+      - REDIS_URL=redis://redis:6379
+      - MOBSF_URL=http://mobsf:8000
+      - MOBSF_API_KEY=${MOBSF_API_KEY:-your-secret-api-key}
+      - JWT_SECRET=${JWT_SECRET:-super-secret-jwt-key}
+    depends_on:
+      - mongo
+      - redis
+      - mobsf
+    networks:
+      - mobsf-net
+    volumes:
+      - ./backend/uploads:/usr/src/app/uploads
+
+  mongo:
+    image: mongo:6
+    ports:
+      - "27017:27017"
+    volumes:
+      - mongo-data:/data/db
+    networks:
+      - mobsf-net
+
+  redis:
+    image: redis:7-alpine
+    ports:
+      - "6379:6379"
+    volumes:
+      - redis-data:/data
+    networks:
+      - mobsf-net
+
+  mobsf:
+    image: opensecurity/mobile-security-framework-mobsf:latest
+    ports:
+      - "8000:8000"
+    environment:
+      - MOBSF_API_KEY=${MOBSF_API_KEY:-your-secret-api-key}
+    networks:
+      - mobsf-net
+
+networks:
+  mobsf-net:
+    driver: bridge
+
+volumes:
+  mongo-data:
+  redis-data:
