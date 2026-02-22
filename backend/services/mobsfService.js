@@ -44,13 +44,46 @@ export const analyzeAPK = async (filePath) => {
             timeout: 0 // Do not timeout Axios, wait for MobSF
         });
 
-        logger.info(`Scan Completed for hash: ${hash}`);
+        logger.info(`Scan Completed. Fetching JSON report for hash: ${hash}`);
+
+        // Step 3: Fetch Report
+        const reportData = new URLSearchParams();
+        reportData.append('hash', hash);
+
+        const reportResponse = await axios.post(`${config.MOBSF_URL}/api/v1/report_json`, reportData.toString(), {
+            headers: getHeaders({ 'Content-Type': 'application/x-www-form-urlencoded' }),
+            timeout: 0
+        });
+
+        // Calculate KPI Metrics for Dashboard
+        const rawData = reportResponse.data;
+        let critVulnCount = 0;
+
+        // Tally high severity manifest issues
+        let manifestIssues = rawData.manifest_analysis || [];
+        if (!Array.isArray(manifestIssues) && typeof manifestIssues === 'object') {
+            manifestIssues = Object.values(manifestIssues).flat();
+        }
+        critVulnCount += manifestIssues.filter(i => i.severity === 'high' || i.severity === 'warning').length;
+
+        // Tally high severity code issues
+        const codeIssues = rawData.code_analysis || {};
+        Object.keys(codeIssues).forEach(issue => {
+            if (codeIssues[issue].metadata && codeIssues[issue].metadata.severity === 'high') {
+                critVulnCount++;
+            }
+        });
+
+        // Tally secrets
+        const secretsCount = rawData.secrets ? rawData.secrets.length : 0;
 
         return {
             hash: hash,
-            securityScore: scanResponse.data.security_score,
-            reportId: hash, // Using hash as unique identifier
-            rawOutput: scanResponse.data
+            securityScore: reportResponse.data.security_score || 0,
+            criticalVulnerabilities: critVulnCount,
+            exposedSecrets: secretsCount,
+            reportId: hash,
+            rawOutput: reportResponse.data
         };
 
     } catch (error) {

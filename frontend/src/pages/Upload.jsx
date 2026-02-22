@@ -35,9 +35,9 @@ export default function Upload() {
             return false;
         }
 
-        // 2. Size Validation (Max 100MB)
-        if (selectedFile.size > 100 * 1024 * 1024) {
-            setError("File size exceeds the 100MB threshold.");
+        // 2. Size Validation (Max 500MB)
+        if (selectedFile.size > 500 * 1024 * 1024) {
+            setError("File size exceeds the 500MB threshold.");
             return false;
         }
 
@@ -73,7 +73,7 @@ export default function Upload() {
         try {
             const token = JSON.parse(localStorage.getItem('mobsf_user'))?.token;
 
-            await axios.post('http://localhost:3000/api/scans/upload', formData, {
+            await axios.post('/api/scans/upload', formData, {
                 headers: {
                     'Content-Type': 'multipart/form-data',
                     'Authorization': `Bearer ${token}`
@@ -113,8 +113,8 @@ export default function Upload() {
                     onDragLeave={handleDragLeave}
                     onDrop={handleDrop}
                     className={`border-2 border-dashed rounded-xl p-12 text-center transition-all cursor-pointer ${dragging
-                            ? 'border-brand-500 bg-brand-500/10'
-                            : 'border-gray-700 bg-gray-800/20 hover:border-gray-500 hover:bg-gray-800/40'
+                        ? 'border-brand-500 bg-brand-500/10'
+                        : 'border-gray-700 bg-gray-800/20 hover:border-gray-500 hover:bg-gray-800/40'
                         } ${uploading ? 'pointer-events-none opacity-50' : ''}`}
                 >
                     <input
@@ -127,7 +127,7 @@ export default function Upload() {
 
                     <UploadCloud className={`mx-auto h-16 w-16 mb-4 ${dragging ? 'text-brand-400 animate-bounce' : 'text-gray-500'}`} />
                     <h3 className="text-xl font-medium text-white mb-2">Drag & Drop your APK here</h3>
-                    <p className="text-sm text-gray-500">or click to browse local files (Max 100MB)</p>
+                    <p className="text-sm text-gray-500">or click to browse local files (Max 500MB)</p>
                 </div>
 
                 {/* File Preview & Actions */}

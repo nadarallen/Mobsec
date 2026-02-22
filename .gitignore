@@ -115,3 +115,12 @@ Thumbs.db
 backend/uploads/
 frontend/dist/
 *.pdf
+
+# IDEs and Editors
+.vscode/
+.idea/
+*.suo
+*.ntvs*
+*.njsproj
+*.sln
+*.sw?

@@ -96,3 +96,40 @@ export const getScanStatus = async (req, res, next) => {
         next(error);
     }
 };
+
+/**
+ * @desc    Download PDF Report
+ * @route   GET /api/scans/:id/download
+ * @access  Private
+ */
+export const downloadReport = async (req, res, next) => {
+    try {
+        const scan = await Scan.findById(req.params.id);
+
+        if (!scan) {
+            return res.status(404).json({ error: 'Scan not found' });
+        }
+
+        if (scan.user.toString() !== req.user._id.toString()) {
+            return res.status(401).json({ error: 'Not authorized' });
+        }
+
+        if (scan.status !== 'completed' || !scan.mobsfReportUrl) {
+            return res.status(400).json({ error: 'Report is not ready yet.' });
+        }
+
+        const { config } = await import('../config/env.js');
+        const path = await import('path');
+        const fs = await import('fs');
+
+        const pdfPath = path.resolve(config.UPLOAD_DIR, scan.mobsfReportUrl);
+
+        if (!fs.existsSync(pdfPath)) {
+            return res.status(404).json({ error: 'PDF file not found on server.' });
+        }
+
+        res.download(pdfPath, `SecurityReport_${scan.fileName}.pdf`);
+    } catch (error) {
+        next(error);
+    }
+};

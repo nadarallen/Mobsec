@@ -19,13 +19,22 @@ export default function Dashboard() {
     const [loading, setLoading] = useState(true);
 
     useEffect(() => {
+        let timeoutId;
+
         const fetchScans = async () => {
             try {
                 const token = JSON.parse(localStorage.getItem('mobsf_user'))?.token;
-                const res = await axios.get('http://localhost:3000/api/scans', {
+                const res = await axios.get('/api/scans', {
                     headers: { Authorization: `Bearer ${token}` }
                 });
+
                 setScans(res.data);
+
+                // Auto-poll every 5 seconds if any scan is still processing
+                const hasActiveScans = res.data.some(s => s.status === 'pending' || s.status === 'uploading' || s.status === 'scanning');
+                if (hasActiveScans) {
+                    timeoutId = setTimeout(fetchScans, 5000);
+                }
             } catch (error) {
                 console.error("Error fetching scans", error);
             } finally {
@@ -38,7 +47,31 @@ export default function Dashboard() {
         } else {
             setLoading(false);
         }
+
+        return () => {
+            if (timeoutId) clearTimeout(timeoutId);
+        };
     }, [user]);
+
+    const handleDownload = async (scanId, fileName) => {
+        try {
+            const token = JSON.parse(localStorage.getItem('mobsf_user'))?.token;
+            const res = await axios.get(`/api/scans/${scanId}/download`, {
+                headers: { Authorization: `Bearer ${token}` },
+                responseType: 'blob'
+            });
+            const url = window.URL.createObjectURL(new Blob([res.data]));
+            const link = document.createElement('a');
+            link.href = url;
+            link.setAttribute('download', `SecurityReport_${fileName}.pdf`);
+            document.body.appendChild(link);
+            link.click();
+            link.parentNode.removeChild(link);
+        } catch (error) {
+            console.error("Failed to download PDF", error);
+            alert("Report not ready or failed to download.");
+        }
+    };
 
     // Dummy logic for charts based on history stats
     const mockSeverityData = [
@@ -80,10 +113,30 @@ export default function Dashboard() {
             {/* KPI Cards */}
             <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6">
                 {[
-                    { title: 'Total Scans', val: scans.length, icon: Activity, color: 'text-brand-500' },
-                    { title: 'Critical Vulnerabilities', val: '24', icon: Bug, color: 'text-danger-500' },
-                    { title: 'Exposed Secrets', val: '3', icon: Key, color: 'text-warning-500' },
-                    { title: 'Avg Security Score', val: '68/100', icon: ShieldAlert, color: 'text-brand-400' }
+                    {
+                        title: 'Total Scans',
+                        val: scans.length,
+                        icon: Activity,
+                        color: 'text-brand-500'
+                    },
+                    {
+                        title: 'Critical Vulnerabilities',
+                        val: scans.reduce((acc, scan) => acc + (scan.criticalVulnerabilities || 0), 0),
+                        icon: Bug,
+                        color: 'text-danger-500'
+                    },
+                    {
+                        title: 'Exposed Secrets',
+                        val: scans.reduce((acc, scan) => acc + (scan.exposedSecrets || 0), 0),
+                        icon: Key,
+                        color: 'text-warning-500'
+                    },
+                    {
+                        title: 'Avg Security Score',
+                        val: scans.length ? `${Math.round(scans.reduce((acc, scan) => acc + (scan.securityScore || 0), 0) / scans.filter(s => s.securityScore).length || 1)}/100` : '0/100',
+                        icon: ShieldAlert,
+                        color: 'text-brand-400'
+                    }
                 ].map((stat, i) => (
                     <div key={i} className="glass-card hover:-translate-y-1 transition-transform cursor-pointer group">
                         <div className="flex justify-between items-start">
@@ -179,7 +232,11 @@ export default function Dashboard() {
                                         ) : '-'}
                                     </td>
                                     <td className="py-4 text-right">
-                                        <button className="text-brand-400 hover:text-brand-300 text-sm font-medium transition-colors">
+                                        <button
+                                            onClick={() => handleDownload(scan._id, scan.fileName)}
+                                            disabled={scan.status !== 'completed'}
+                                            className={`text-sm font-medium transition-colors ${scan.status === 'completed' ? 'text-brand-400 hover:text-brand-300' : 'text-gray-600 cursor-not-allowed'}`}
+                                        >
                                             View Report
                                         </button>
                                     </td>

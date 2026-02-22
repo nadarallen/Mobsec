@@ -28,16 +28,26 @@ const fileFilter = (req, file, cb) => {
 
     // Validate both extension AND mime type at the middleware level
     // (Magic byte validation happens inside the service layer)
-    if (ext !== '.apk' || mime !== 'application/vnd.android.package-archive') {
+    // Validate extension first.
+    if (ext !== '.apk') {
         return cb(new Error('Only Android (.apk) files are allowed.'), false);
     }
+
+    // Allow standard application types browsers associate with APKs/ZIPs
+    if (mime !== 'application/vnd.android.package-archive' &&
+        mime !== 'application/octet-stream' &&
+        mime !== 'application/x-zip-archive' &&
+        mime !== 'application/zip') {
+        return cb(new Error('Invalid file type detected.'), false);
+    }
+
     cb(null, true);
 };
 
 export const upload = multer({
     storage: storage,
     limits: {
-        fileSize: config.MAX_FILE_SIZE // 100 MB max size
+        fileSize: config.MAX_FILE_SIZE // 500 MB max size
     },
     fileFilter: fileFilter
 });

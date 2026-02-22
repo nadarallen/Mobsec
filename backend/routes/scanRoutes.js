@@ -1,5 +1,5 @@
 import express from 'express';
-import { uploadAndScan, getScanStatus, getUserScans } from '../controllers/scanController.js';
+import { uploadAndScan, getScanStatus, getUserScans, downloadReport } from '../controllers/scanController.js';
 import { upload } from '../middlewares/uploadMiddleware.js';
 import { protect } from '../middlewares/authMiddleware.js';
 
@@ -16,5 +16,8 @@ router.get('/', getUserScans);
 
 // Get specific scan by ID (Polling URL)
 router.get('/:id', getScanStatus);
+
+// Download PDF Report
+router.get('/:id/download', downloadReport);
 
 export default router;

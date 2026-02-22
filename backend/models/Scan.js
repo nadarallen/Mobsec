@@ -25,6 +25,14 @@ const ScanSchema = new mongoose.Schema({
     mobsfReportUrl: {
         type: String // We will store the path to the JSON/PDF
     },
+    criticalVulnerabilities: {
+        type: Number,
+        default: 0
+    },
+    exposedSecrets: {
+        type: Number,
+        default: 0
+    },
     errorMessage: {
         type: String
     }
