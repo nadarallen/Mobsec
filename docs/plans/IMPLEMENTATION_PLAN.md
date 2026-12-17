@@ -37,7 +37,7 @@ Owned: backend/{dump.js,dump_mobsf.js,fetch_363.js,test_pdf.js,clear_db.js,seed.
 ### M1 — Secrets and auth hardening (AG, xhigh)
 Owned: backend/config/**, backend/server.js, backend/controllers/authController.js, backend/middlewares/{authMiddleware,errorHandler}.js, backend/routes/authRoutes.js, backend/models/User.js, backend/package.json + lock, backend/tests/**, backend/.env.example, backend/vitest.config.*
 New deps allowed: zod, vitest, supertest, mongodb-memory-server (dev).
-- [ ] env.js: one validated config (zod); JWT_SECRET (≥32 chars), MOBSF_API_KEY, MONGO_URI, REDIS_URL, CORS_ORIGINS required; process exits with a clear message when one is missing. Remove every hard-coded fallback (F1, F2). One PORT default (F10).
+- [x] env.js: one validated config (zod); JWT_SECRET (≥32 chars), MOBSF_API_KEY, MONGO_URI, REDIS_URL, CORS_ORIGINS required; process exits with a clear message when one is missing. Remove every hard-coded fallback (F1, F2). One PORT default (F10).
 - [ ] Split app.js (express app) from server.js (listen) so tests can import the app.
 - [ ] zod validation for register/login bodies: strings only, email format, password ≥ 10 chars (F3). Duplicate key → 409.
 - [ ] Auth limiter on /api/auth (e.g. 10/15 min); CORS allowlist from CORS_ORIGINS (F5).

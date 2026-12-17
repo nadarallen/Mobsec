@@ -1,8 +1,9 @@
 import User from '../models/User.js';
 import jwt from 'jsonwebtoken';
+import { config } from '../config/env.js';
 
 const generateToken = (id) => {
-    return jwt.sign({ id }, process.env.JWT_SECRET || 'super-secret-jwt-key', {
+    return jwt.sign({ id }, config.JWT_SECRET, {
         expiresIn: '30d'
     });
 };
