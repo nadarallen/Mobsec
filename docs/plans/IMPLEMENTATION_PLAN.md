@@ -43,7 +43,7 @@ New deps allowed: zod, vitest, supertest, mongodb-memory-server (dev).
 - [x] Auth limiter on /api/auth (e.g. 10/15 min); CORS allowlist from CORS_ORIGINS (F5).
 - [x] JWT expiry 1h, algorithm pinned to HS256 on verify (F4, backend side).
 - [x] errorHandler: no stack traces or internal messages outside development.
-- [ ] `npm test` (vitest + supertest + mongodb-memory-server) covers: register/login happy path, operator-injection body rejected, missing token, bad token, rate limit.
+- [x] `npm test` (vitest + supertest + mongodb-memory-server) covers: register/login happy path, operator-injection body rejected, missing token, bad token, rate limit.
 
 ### M2 — Upload and scan pipeline (AG, high) — after M1 merged
 Owned: backend/middlewares/uploadMiddleware.js, backend/controllers/scanController.js, backend/routes/scanRoutes.js, backend/queues/**, backend/services/**, backend/utils/**, backend/models/Scan.js, backend/worker.js, backend/tests/**, backend/package.json + lock
