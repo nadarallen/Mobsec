@@ -124,3 +124,12 @@ frontend/dist/
 *.njsproj
 *.sln
 *.sw?
+
+# workspace scaffold
+.env.*
+!.env.example
+*.swp
+dist/
+build/
+.next/
+coverage/
