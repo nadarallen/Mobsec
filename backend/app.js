@@ -15,12 +15,14 @@ const app = express();
 
 // Security Middlewares
 app.use(helmet());
-app.use(cors());
+app.use(cors({ origin: config.CORS_ORIGINS }));
 
 // Rate Limiting
 const limiter = rateLimit({
     windowMs: 15 * 60 * 1000, // 15 minutes
-    max: 100, // limit each IP to 100 requests per windowMs
+    limit: 100, // limit each IP to 100 requests per windowMs
+    standardHeaders: 'draft-7',
+    legacyHeaders: false,
     message: { error: 'Too many requests from this IP, please try again after 15 minutes' }
 });
 app.use('/api', limiter);
