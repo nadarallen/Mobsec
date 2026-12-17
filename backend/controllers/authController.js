@@ -36,7 +36,8 @@ const parseBody = (schema, body, res) => {
 
 const generateToken = (id) => {
     return jwt.sign({ id }, config.JWT_SECRET, {
-        expiresIn: '30d'
+        algorithm: 'HS256',
+        expiresIn: '1h'
     });
 };
 
