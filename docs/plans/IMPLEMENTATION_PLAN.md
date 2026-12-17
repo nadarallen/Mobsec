@@ -42,7 +42,7 @@ New deps allowed: zod, vitest, supertest, mongodb-memory-server (dev).
 - [x] zod validation for register/login bodies: strings only, email format, password ≥ 10 chars (F3). Duplicate key → 409.
 - [x] Auth limiter on /api/auth (e.g. 10/15 min); CORS allowlist from CORS_ORIGINS (F5).
 - [x] JWT expiry 1h, algorithm pinned to HS256 on verify (F4, backend side).
-- [ ] errorHandler: no stack traces or internal messages outside development.
+- [x] errorHandler: no stack traces or internal messages outside development.
 - [ ] `npm test` (vitest + supertest + mongodb-memory-server) covers: register/login happy path, operator-injection body rejected, missing token, bad token, rate limit.
 
 ### M2 — Upload and scan pipeline (AG, high) — after M1 merged
