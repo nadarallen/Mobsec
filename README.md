@@ -1,50 +1,72 @@
-# MobSF Security Scanning Platform
+# Mobsec
 
-## Introduction
-The rapid proliferation of Android applications has made automated security testing a critical necessity. This project aims to build a highly scalable, robust, and aesthetically premium full-stack web application that allows security engineers and developers to seamlessly upload APK files, orchestrate automated deep static analysis using the Mobile Security Framework (MobSF), and view actionable results.
+Mobsec is a React and Express platform for uploading APK files and coordinating
+MobSF security scans.
 
-## Problem Statement
-Running dynamic and static analysis on Android applications is typically a blocking, resource-intensive, and highly technical process. Developers often lack an intuitive, centralized dashboard to track historical scans, understand mapped OWASP vulnerabilities, and generate executive-ready PDF reports.
+## Prerequisites
 
-## Objectives
-- **Frictionless Ingestion:** Provide a secure, monitored upload portal for APK files with strict magic-byte validation.
-- **Asynchronous Execution:** Ensure the web interface remains responsive while offloading the heavy MobSF scanning process to background queues.
-- **Actionable Insights:** Translate dense MobSF JSON payloads into an interactive React dashboard featuring AI-driven risk scoring, OWASP mapping, and interactive charts.
-- **Enterprise Readiness:** Implement robust JWT authentication, comprehensive input validation, rate limiting, and structured Winston logging.
+- Node.js 20 or later
+- npm
+- MongoDB
+- Redis
+- A running MobSF service
 
-## System Architecture
-This platform utilizes a decoupled, modern architecture:
+## Setup
 
-1. **Frontend (React/Vite):** A dark-mode optimized, cybersecurity-themed dashboard styled with Tailwind CSS and shadcn/ui. (Deployed on Vercel)
-2. **Backend Gateway (Node.js/Express):** A clean-architecture REST API managing file uploads, user authentication, and task orchestration. (Deployed on Render/Railway)
-3. **Task Queue (BullMQ + Redis):** Handles the asynchronous communication with MobSF to prevent HTTP gateway timeouts during lengthy scans.
-4. **Data Persistence (MongoDB Atlas):** Stores user profiles, scan metadata, and parsed vulnerability summaries.
-5. **Security Engine (MobSF Docker):** A standalone AWS EC2 instance strictly dedicated to running the MobSF container.
-6. **Object Storage (AWS S3 / MinIO):** Secure storage for raw APK files and overarching JSON/PDF report artifacts.
+1. Install and start MongoDB and Redis.
+2. Install backend dependencies:
 
-## Implementation Phases
-*Refer to the `task.md` and `implementation_plan.md` artifacts for the granular checklist.*
-1. Infrastructure & Monorepo Setup
-2. MongoDB & JWT Authentication
-3. Core Engineering & Upload Processing
-4. MobSF Integration, PDF Generation, & AI Scoring
-5. Frontend UI/UX (React)
-6. Production Deployment
-7. Comprehensive Security Hardening
-8. Final Documentation
+   ```sh
+   cd backend
+   npm ci
+   npm run dev
+   ```
 
-## Screenshots
-*(Placeholders - to be updated upon UI completion)*
-- `[Insert Image: Login Screen]`
-- `[Insert Image: Secure Drag & Drop Upload Portal]`
-- `[Insert Image: Vulnerability Dashboard with Charts]`
-- `[Insert Image: Downloaded PDF Summary]`
+3. In another terminal, install and start the frontend:
 
-## Future Scope
-- **Dynamic Analysis Integration:** Expand the architecture to support Genymotion/Corellium for runtime behavioral analysis.
-- **iOS (IPA) Support:** Extend the file validators and MobSF wrappers to process iOS binaries.
-- **CI/CD Integration Pipeline:** Develop a CLI tool or GitHub Action to trigger scans directly from development branches.
-- **Machine Learning Enhancements:** Train a custom model to identify false positives based on historical scan feedback from security engineers.
+   ```sh
+   cd frontend
+   npm ci
+   npm run dev
+   ```
 
-## Conclusion
-By bridging a robust Node.js orchestration layer with a premium React frontend and the raw analytical power of MobSF, this project delivers a production-grade automated security testing platform. It significantly lowers the friction required to integrate continuous security validation into the mobile application development lifecycle.
+The frontend is served by Vite and the backend is started by Express.
+
+## Required backend environment variables
+
+Set these variables in the backend process environment or an uncommitted
+`.env` file:
+
+| Variable | Purpose |
+| --- | --- |
+| `JWT_SECRET` | Secret used to sign and verify authentication tokens |
+| `MOBSF_API_KEY` | API key used to access the MobSF service |
+| `MONGO_URI` | MongoDB connection URI |
+| `REDIS_URL` | Redis connection URI |
+| `CORS_ORIGINS` | Comma-separated frontend origins allowed by CORS |
+| `MOBSF_URL` | Base URL of the MobSF service |
+
+`PORT` is optional and defaults to the backend's configured application port.
+`UPLOAD_DIR` is optional and controls where uploaded files are stored.
+
+The backend must be restarted after environment changes.
+
+## Seed data
+
+The seed script refuses to run in production and requires credentials supplied
+through the environment:
+
+```sh
+SEED_EMAIL=<seed-user-email> SEED_PASSWORD=<seed-user-password> node backend/seed.js
+```
+
+Do not use shared or production credentials for development seed data.
+
+## Quality checks
+
+```sh
+cd frontend
+npm ci
+npm run lint
+npm run build
+```
