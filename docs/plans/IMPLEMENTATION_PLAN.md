@@ -31,7 +31,7 @@ F10 Port mismatch (env.js 3000, server.js 3001); no tests, no backend lint, no C
 Owned: backend/{dump.js,dump_mobsf.js,fetch_363.js,test_pdf.js,clear_db.js,seed.js}, frontend/.eslintrc*, frontend/src/** (lint fixes only), README.md
 - [x] Delete the five debug scripts (F9).
 - [x] seed.js: take SEED_EMAIL / SEED_PASSWORD from env, refuse to run when NODE_ENV=production or when they are unset.
-- [ ] Add a frontend ESLint config so `npm run lint` passes; fix only lint errors.
+- [x] Add a frontend ESLint config so `npm run lint` passes; fix only lint errors.
 - [ ] README: setup steps, required env vars, no default credentials.
 
 ### M1 — Secrets and auth hardening (AG, xhigh)
