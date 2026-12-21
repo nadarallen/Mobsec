@@ -1,50 +1,99 @@
-# MobSF Security Scanning Platform
+# Mobsec
 
-## Introduction
-The rapid proliferation of Android applications has made automated security testing a critical necessity. This project aims to build a highly scalable, robust, and aesthetically premium full-stack web application that allows security engineers and developers to seamlessly upload APK files, orchestrate automated deep static analysis using the Mobile Security Framework (MobSF), and view actionable results.
+A web dashboard for scanning Android APKs with [MobSF](https://github.com/MobSF/Mobile-Security-Framework-MobSF).
+You upload an APK, a background worker sends it to MobSF, and the dashboard shows the security score,
+a count of high-severity findings and exposed secrets, plus a downloadable PDF summary.
 
-## Problem Statement
-Running dynamic and static analysis on Android applications is typically a blocking, resource-intensive, and highly technical process. Developers often lack an intuitive, centralized dashboard to track historical scans, understand mapped OWASP vulnerabilities, and generate executive-ready PDF reports.
+**Status: working prototype, run locally.** It is not deployed, and some parts are still planned (see below).
 
-## Objectives
-- **Frictionless Ingestion:** Provide a secure, monitored upload portal for APK files with strict magic-byte validation.
-- **Asynchronous Execution:** Ensure the web interface remains responsive while offloading the heavy MobSF scanning process to background queues.
-- **Actionable Insights:** Translate dense MobSF JSON payloads into an interactive React dashboard featuring AI-driven risk scoring, OWASP mapping, and interactive charts.
-- **Enterprise Readiness:** Implement robust JWT authentication, comprehensive input validation, rate limiting, and structured Winston logging.
+## What works now
 
-## System Architecture
-This platform utilizes a decoupled, modern architecture:
+- **Login** with JWT (bcrypt-hashed passwords). There is no sign-up page yet, so you create a test user with the seed script.
+- **APK upload** with three checks: `.apk` extension, MIME type, and the ZIP magic bytes (`PK\x03\x04`), so a renamed file is rejected.
+- **Background scanning** with BullMQ on Redis. The upload returns `202` at once, and the dashboard polls for the result, so a slow MobSF scan never times out the request.
+- **Scan results** saved in MongoDB per user: MobSF security score, high-severity manifest and code findings, and secrets count. Users can only see their own scans.
+- **Risk label** (Low, Medium or High) from the MobSF security score, using fixed cut-offs of 80 and 50.
+- **PDF summary** generated with PDFKit, downloadable from the dashboard.
+- **Hardening:** Helmet headers, a rate limit of 100 requests per 15 minutes per IP on `/api`, central error handling, and Winston logs.
 
-1. **Frontend (React/Vite):** A dark-mode optimized, cybersecurity-themed dashboard styled with Tailwind CSS and shadcn/ui. (Deployed on Vercel)
-2. **Backend Gateway (Node.js/Express):** A clean-architecture REST API managing file uploads, user authentication, and task orchestration. (Deployed on Render/Railway)
-3. **Task Queue (BullMQ + Redis):** Handles the asynchronous communication with MobSF to prevent HTTP gateway timeouts during lengthy scans.
-4. **Data Persistence (MongoDB Atlas):** Stores user profiles, scan metadata, and parsed vulnerability summaries.
-5. **Security Engine (MobSF Docker):** A standalone AWS EC2 instance strictly dedicated to running the MobSF container.
-6. **Object Storage (AWS S3 / MinIO):** Secure storage for raw APK files and overarching JSON/PDF report artifacts.
+## How it works
 
-## Implementation Phases
-*Refer to the `task.md` and `implementation_plan.md` artifacts for the granular checklist.*
-1. Infrastructure & Monorepo Setup
-2. MongoDB & JWT Authentication
-3. Core Engineering & Upload Processing
-4. MobSF Integration, PDF Generation, & AI Scoring
-5. Frontend UI/UX (React)
-6. Production Deployment
-7. Comprehensive Security Hardening
-8. Final Documentation
+```
+React (Vite) ──/api──> Express API ──> MongoDB (users, scans)
+                           │
+                           └─> BullMQ queue (Redis) ──> worker ──> MobSF REST API
+                                                            └──> PDF report on disk
+```
 
-## Screenshots
-*(Placeholders - to be updated upon UI completion)*
-- `[Insert Image: Login Screen]`
-- `[Insert Image: Secure Drag & Drop Upload Portal]`
-- `[Insert Image: Vulnerability Dashboard with Charts]`
-- `[Insert Image: Downloaded PDF Summary]`
+| Part | Tech | Code |
+|---|---|---|
+| Frontend | React 18, Vite, Tailwind CSS, Recharts | `frontend/src` |
+| API | Node.js, Express | `backend/server.js`, `backend/routes`, `backend/controllers` |
+| Queue and worker | BullMQ, ioredis | `backend/queues/scanQueue.js` |
+| MobSF client | axios | `backend/services/mobsfService.js` |
+| PDF | PDFKit | `backend/services/pdfService.js` |
+| Data | MongoDB, Mongoose | `backend/models` |
 
-## Future Scope
-- **Dynamic Analysis Integration:** Expand the architecture to support Genymotion/Corellium for runtime behavioral analysis.
-- **iOS (IPA) Support:** Extend the file validators and MobSF wrappers to process iOS binaries.
-- **CI/CD Integration Pipeline:** Develop a CLI tool or GitHub Action to trigger scans directly from development branches.
-- **Machine Learning Enhancements:** Train a custom model to identify false positives based on historical scan feedback from security engineers.
+## Run it locally
 
-## Conclusion
-By bridging a robust Node.js orchestration layer with a premium React frontend and the raw analytical power of MobSF, this project delivers a production-grade automated security testing platform. It significantly lowers the friction required to integrate continuous security validation into the mobile application development lifecycle.
+You need Docker and Node.js 18 or later.
+
+1. Start MongoDB, Redis and MobSF:
+   ```bash
+   docker compose up -d
+   ```
+2. Create `backend/.env`:
+   ```bash
+   PORT=3001
+   MONGO_URI=mongodb://127.0.0.1:27017/mobsfDB
+   MOBSF_URL=http://127.0.0.1:8000
+   MOBSF_API_KEY=<the API key shown on MobSF's API docs page at http://localhost:8000/api_docs>
+   JWT_SECRET=<any long random string>
+   ```
+3. Start the API and create a test user:
+   ```bash
+   cd backend
+   npm install
+   node seed.js
+   npm run dev
+   ```
+4. Start the frontend in a second terminal:
+   ```bash
+   cd frontend
+   npm install
+   npm run dev
+   ```
+5. Open http://localhost:5173 and sign in with the test user from `seed.js`.
+
+The Vite dev server forwards `/api` to the API on port 3001.
+
+## API
+
+| Method | Path | What it does |
+|---|---|---|
+| POST | `/api/auth/register` | Create a user |
+| POST | `/api/auth/login` | Get a JWT |
+| POST | `/api/scans/upload` | Upload an APK (`file` field) and queue a scan |
+| GET | `/api/scans` | List your scans |
+| GET | `/api/scans/:id` | One scan's status and results |
+| GET | `/api/scans/:id/download` | Download its PDF summary |
+| GET | `/api/health` | Health check |
+
+All `/api/scans` routes need `Authorization: Bearer <token>`.
+
+## Planned
+
+- OWASP Mobile Top 10 mapping on the dashboard (the panel exists, the mapping does not yet)
+- Sign-up page and a deployed demo
+- Object storage (S3 or MinIO) for APKs and reports, instead of local disk
+- Tests and CI
+- iOS (IPA) support and a CLI or GitHub Action to scan from CI
+
+## Security notes
+
+- Never commit `.env`. The values in `seed.js` are for local testing only.
+- Uploaded APKs are deleted after each scan, whether it succeeds or fails.
+
+## License
+
+<Add a LICENSE file, for example MIT, and name it here.>
