@@ -8,7 +8,7 @@ services:
   #      - MONGO_URI=mongodb://mongo:27017/mobsfDB
   #      - REDIS_URL=redis://redis:6379
   #      - MOBSF_URL=http://mobsf:8000
-  #      - MOBSF_API_KEY=${MOBSF_API_KEY:-your-secret-api-key}
+  #      - MOBSF_API_KEY=${MOBSF_API_KEY:?set MOBSF_API_KEY}
   #      - JWT_SECRET=${JWT_SECRET:-super-secret-jwt-key}
   #    depends_on:
   #      - mongo
@@ -42,7 +42,7 @@ services:
     ports:
       - "8000:8000"
     environment:
-      - MOBSF_API_KEY=${MOBSF_API_KEY:-your-secret-api-key}
+      - MOBSF_API_KEY=${MOBSF_API_KEY:?set MOBSF_API_KEY}
     networks:
       - mobsf-net
 
