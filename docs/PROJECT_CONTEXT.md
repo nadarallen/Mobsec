@@ -18,12 +18,13 @@ Web dashboard that scans Android APKs with MobSF and shows a score, findings and
 _Language/runtime versions, frameworks, and every dependency that shapes the design (why it's here)._
 
 ## Conventions
-- All settings come from `backend/config/env.js`; secrets have no fallback (startup fails).
+- Settings come from `backend/config/env.js`; secrets have no fallback, and the old public
+  placeholders are refused (startup fails).
 - `PORT` (default 3001) is read by both the API and the Vite proxy.
 - Tests: `node:test` in `backend/tests/*-test.js`. Conventional Commits.
 
 ## Commands
-- Setup: `npm ci`
+- Setup: `cd backend && npm ci && cd ../frontend && npm ci`
 - Test: `cd backend && npm test` (no root package.json; `npm ci` in `backend/` and `frontend/`)
 - All checks: `~/Projects/.workspace/quality/quality.sh .`
 
@@ -32,4 +33,5 @@ _One line per accepted ADR: `NNNN — decision — why`._
 
 ## Known pitfalls
 - `frontend` `npm run lint` fails on main (ESLint not installed; M0 adds it).
-- `docker-compose.yml` still has a placeholder fallback for the MobSF key; use `--env-file backend/.env`.
+- Every `docker compose` command needs `--env-file backend/.env` (or an exported `MOBSF_API_KEY`).
+- `test_pdf.js` and `clear_db.js` connect to MongoDB without going through `config`.

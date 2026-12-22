@@ -43,20 +43,31 @@ You need Docker and Node.js 18 or later.
    cp backend/.env.example backend/.env
    ```
    Set `MOBSF_API_KEY` and `JWT_SECRET`, each to its own value from `openssl rand -hex 32`.
-   There are no built-in fallbacks: the API refuses to start while either is empty.
+   There are no built-in fallbacks: the API refuses to start while either is empty or still holds
+   one of the old public placeholder values.
 2. Start MongoDB, Redis and MobSF, passing the same file so MobSF gets the same API key:
    ```bash
    docker compose --env-file backend/.env up -d
+   ```
+   Compose needs the key for every command, so pass `--env-file backend/.env` to the others too
+   (or export `MOBSF_API_KEY`):
+   ```bash
+   docker compose --env-file backend/.env config
+   docker compose --env-file backend/.env ps
    ```
 3. Create a test user and start the API (`seed.js` needs `SEED_EMAIL` and `SEED_PASSWORD`,
    and refuses to run with `NODE_ENV=production`):
    ```bash
    cd backend
    npm install
-   read -r SEED_EMAIL       # type the test user's email, then Enter
-   read -rs SEED_PASSWORD   # type the password (not echoed), then Enter
-   export SEED_EMAIL SEED_PASSWORD
-   node seed.js
+   ```
+   The next command waits twice: type the test user's email and press Enter, then type a password
+   of at least 6 characters (not echoed) and press Enter.
+   ```bash
+   read -r SEED_EMAIL && read -rs SEED_PASSWORD && export SEED_EMAIL SEED_PASSWORD && node seed.js
+   ```
+   Then start the API:
+   ```bash
    npm run dev
    ```
 4. Start the frontend in a second terminal:
