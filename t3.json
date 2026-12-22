@@ -4,14 +4,14 @@
   "scripts": [
     {
       "name": "Worktree setup",
-      "command": "[ -f package-lock.json ] && npm ci || true",
+      "command": "cd backend && npm ci && cd ../frontend && npm ci",
       "icon": "configure",
       "runOnWorktreeCreate": true,
       "async": false
     },
     {
       "name": "Run tests",
-      "command": "npm test",
+      "command": "cd backend && npm test",
       "icon": "test"
     }
   ]

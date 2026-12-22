@@ -12,8 +12,8 @@ when the project needs a project-specific version of it. This file adds the proj
 3. Plan the work, delegate it (section 4 of the global protocol), integrate the results, then update TASKS.md.
 
 ## Commands
-- Setup: `npm ci`
-- Test: `npm test`
+- Setup: `cd backend && npm ci && cd ../frontend && npm ci` (no root `package.json`)
+- Test: `cd backend && npm test` (the frontend has no tests yet)
 - All checks (format, lint, types, tests, build, secrets, SAST, deps): `~/Projects/.workspace/quality/quality.sh .`
 - Run: _fill in once the project has a runnable entry point_
 
