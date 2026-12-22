@@ -48,3 +48,14 @@ test('protect rejects a token signed with any other secret', async (t) => {
     const forged = jwt.sign({ id: 'u1' }, randomBytes(32).toString('hex'));
     assert.deepEqual(await authorise(forged), { passed: false, status: 401 });
 });
+
+for (const authorization of ['Bearer', 'Bearer  x', 'Bearertoken']) {
+    test(`header ${JSON.stringify(authorization)} gets exactly one 401`, async (t) => {
+        t.mock.method(console, 'error', () => {});
+        let sends = 0;
+        const res = response();
+        res.json = function (body) { sends += 1; this.body = body; return this; };
+        await protect({ headers: { authorization } }, res, assert.fail);
+        assert.deepEqual([res.statusCode, sends], [401, 1]);
+    });
+}
