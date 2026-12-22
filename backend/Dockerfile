@@ -14,5 +14,5 @@ RUN npm ci --only=production
 COPY . .
 
 # Expose port and start
-EXPOSE 3000
+EXPOSE 3001
 CMD [ "npm", "start" ]
