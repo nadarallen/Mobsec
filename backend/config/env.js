@@ -11,6 +11,16 @@ if (missing.length) {
     );
 }
 
+// The old built-in fallbacks are public in git history, so they are refused too.
+const PUBLIC_PLACEHOLDERS = ['your-secret-api-key', 'super-secret-jwt-key'];
+const unsafe = REQUIRED.filter((name) => PUBLIC_PLACEHOLDERS.includes(process.env[name].trim()));
+if (unsafe.length) {
+    throw new Error(
+        `Public placeholder value in: ${unsafe.join(', ')}. ` +
+        'Generate a new one with: openssl rand -hex 32'
+    );
+}
+
 export const config = {
     PORT: process.env.PORT || 3001, // frontend/vite.config.js uses the same default
     MONGO_URI: process.env.MONGO_URI || 'mongodb://127.0.0.1:27017/mobsfDB',

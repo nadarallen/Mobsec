@@ -51,14 +51,45 @@ test('PORT overrides the default', () => {
     assert.equal(JSON.parse(r.stdout).port, '4321');
 });
 
+for (const [name, placeholder] of [
+    ['MOBSF_API_KEY', 'your-secret-api-key'],
+    ['JWT_SECRET', 'super-secret-jwt-key'],
+]) {
+    test(`refuses the public placeholder for ${name}`, () => {
+        for (const value of [placeholder, ` ${placeholder} `]) {
+            const r = loadConfig({ MOBSF_API_KEY: KEY, JWT_SECRET: JWT, [name]: value });
+            assert.notEqual(r.status, 0);
+            assert.match(r.stderr, new RegExp(`placeholder value in: ${name}\\.`));
+            assert.doesNotMatch(r.stderr, new RegExp(placeholder));
+        }
+    });
+}
+
+const secrets = { MOBSF_API_KEY: KEY, JWT_SECRET: JWT };
+const stub = new URL('./stub-db.js', import.meta.url).href;
+const seed = (env) => run(['--import', stub, seedScript], { ...secrets, ...env });
+
 test('seed script refuses to run without SEED_EMAIL and SEED_PASSWORD', () => {
-    const r = run([seedScript], {});
+    const r = run([seedScript], secrets);
     assert.equal(r.status, 1);
     assert.match(r.stderr, /SEED_EMAIL and SEED_PASSWORD must both be set/);
 });
 
 test('seed script refuses to run in production', () => {
-    const r = run([seedScript], { NODE_ENV: 'production', SEED_EMAIL: 'a@example.com', SEED_PASSWORD: 'dummy' });
+    const r = run([seedScript],
+        { ...secrets, NODE_ENV: 'production', SEED_EMAIL: 'a@example.com', SEED_PASSWORD: 'dummy' });
     assert.equal(r.status, 1);
     assert.match(r.stderr, /disabled when NODE_ENV=production/);
+});
+
+test('seed script connects to MONGO_URI', () => {
+    const r = seed({ MONGO_URI: 'mongodb://127.0.0.1:1/other', SEED_EMAIL: 'a@example.com', SEED_PASSWORD: 'zq9x' });
+    assert.match(r.stdout, /stub connect mongodb:\/\/127\.0\.0\.1:1\/other/);
+});
+
+test('seed script does not print a rejected password', () => {
+    const r = seed({ SEED_EMAIL: 'a@example.com', SEED_PASSWORD: 'zq9x' });
+    assert.equal(r.status, 1);
+    assert.match(r.stderr, /at least 6 characters/);
+    assert.doesNotMatch(r.stdout + r.stderr, /zq9x/);
 });

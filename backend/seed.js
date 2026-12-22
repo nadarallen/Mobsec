@@ -1,7 +1,6 @@
 import mongoose from 'mongoose';
 import User from './models/User.js';
-import dotenv from 'dotenv';
-dotenv.config();
+import { config } from './config/env.js';
 
 const seedUser = async () => {
     if (process.env.NODE_ENV === 'production') {
@@ -20,7 +19,7 @@ const seedUser = async () => {
     }
 
     try {
-        await mongoose.connect('mongodb://127.0.0.1:27017/mobsfDB');
+        await mongoose.connect(config.MONGO_URI);
         console.log('MongoDB Connected for Seeding');
 
         // Check if user exists
@@ -39,7 +38,8 @@ const seedUser = async () => {
 
         process.exit(0);
     } catch (error) {
-        console.error('Seeding Error:', error);
+        // Message only: the full error object carries the rejected password.
+        console.error('Seeding Error:', error.message);
         process.exit(1);
     }
 };
