@@ -2,14 +2,14 @@ services:
   #  backend:
   #    build: ./backend
   #    ports:
-  #      - "3000:3000"
+  #      - "3001:3001"
   #    environment:
-  #      - PORT=3000
+  #      - PORT=3001
   #      - MONGO_URI=mongodb://mongo:27017/mobsfDB
   #      - REDIS_URL=redis://redis:6379
   #      - MOBSF_URL=http://mobsf:8000
   #      - MOBSF_API_KEY=${MOBSF_API_KEY:?set MOBSF_API_KEY}
-  #      - JWT_SECRET=${JWT_SECRET:-super-secret-jwt-key}
+  #      - JWT_SECRET=${JWT_SECRET:?set JWT_SECRET}
   #    depends_on:
   #      - mongo
   #      - redis
