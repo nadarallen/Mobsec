@@ -1,0 +1,64 @@
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import { spawnSync } from 'node:child_process';
+import { mkdtempSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import path from 'node:path';
+
+// Empty cwd so dotenv can't pick up a developer's real backend/.env.
+const cwd = mkdtempSync(path.join(tmpdir(), 'mobsec-config-'));
+const envModule = new URL('../config/env.js', import.meta.url).href;
+const seedScript = new URL('../seed.js', import.meta.url).pathname;
+
+const run = (args, env) =>
+    spawnSync(process.execPath, args, { cwd, env, encoding: 'utf8', timeout: 20000 });
+const loadConfig = (env) =>
+    run(['--input-type=module', '-e',
+        `const { config } = await import(${JSON.stringify(envModule)});
+         console.log(JSON.stringify({ port: config.PORT, redis: config.REDIS_URL }));`], env);
+
+const KEY = 'dummy-mobsf-value';
+const JWT = 'dummy-jwt-value';
+
+test('refuses to start without any secret and names both', () => {
+    const r = loadConfig({});
+    assert.notEqual(r.status, 0);
+    assert.match(r.stderr, /Missing required environment variable\(s\): MOBSF_API_KEY, JWT_SECRET\./);
+});
+
+for (const [name, env] of [
+    ['MOBSF_API_KEY', { JWT_SECRET: JWT }],
+    ['JWT_SECRET', { MOBSF_API_KEY: KEY }],
+]) {
+    test(`refuses to start without ${name} and prints no values`, () => {
+        for (const blank of [{}, { [name]: '' }, { [name]: '   ' }]) {
+            const r = loadConfig({ ...env, ...blank });
+            assert.notEqual(r.status, 0);
+            assert.match(r.stderr, new RegExp(`variable\\(s\\): ${name}\\.`));
+            assert.doesNotMatch(r.stderr + r.stdout, /dummy-/);
+        }
+    });
+}
+
+test('loads with both secrets, using the documented defaults', () => {
+    const r = loadConfig({ MOBSF_API_KEY: KEY, JWT_SECRET: JWT });
+    assert.equal(r.status, 0, r.stderr);
+    assert.deepEqual(JSON.parse(r.stdout), { port: 3001, redis: 'redis://127.0.0.1:6379' });
+});
+
+test('PORT overrides the default', () => {
+    const r = loadConfig({ MOBSF_API_KEY: KEY, JWT_SECRET: JWT, PORT: '4321' });
+    assert.equal(JSON.parse(r.stdout).port, '4321');
+});
+
+test('seed script refuses to run without SEED_EMAIL and SEED_PASSWORD', () => {
+    const r = run([seedScript], {});
+    assert.equal(r.status, 1);
+    assert.match(r.stderr, /SEED_EMAIL and SEED_PASSWORD must both be set/);
+});
+
+test('seed script refuses to run in production', () => {
+    const r = run([seedScript], { NODE_ENV: 'production', SEED_EMAIL: 'a@example.com', SEED_PASSWORD: 'dummy' });
+    assert.equal(r.status, 1);
+    assert.match(r.stderr, /disabled when NODE_ENV=production/);
+});

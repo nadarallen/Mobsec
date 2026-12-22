@@ -1,18 +1,16 @@
 import express from 'express';
-import dotenv from 'dotenv';
 import cors from 'cors';
 import helmet from 'helmet';
 import morgan from 'morgan';
 import rateLimit from 'express-rate-limit';
 
+import { config } from './config/env.js';
 import { connectDB } from './config/db.js';
 import { logger } from './utils/logger.js';
 import { errorHandler } from './middlewares/errorHandler.js';
 
 import authRoutes from './routes/authRoutes.js';
 import scanRoutes from './routes/scanRoutes.js';
-
-dotenv.config();
 
 // Connect to Database
 connectDB();
@@ -50,7 +48,7 @@ app.get('/api/health', (req, res) => {
 // Centralized Error Handling
 app.use(errorHandler);
 
-const PORT = process.env.PORT || 3001;
+const PORT = config.PORT;
 
 app.listen(PORT, '0.0.0.0', () => {
     logger.info(`Server running in ${process.env.NODE_ENV || 'development'} mode on port ${PORT}`);
