@@ -38,22 +38,24 @@ React (Vite) ──/api──> Express API ──> MongoDB (users, scans)
 
 You need Docker and Node.js 18 or later.
 
-1. Start MongoDB, Redis and MobSF:
+1. Create `backend/.env` from the template:
    ```bash
-   docker compose up -d
+   cp backend/.env.example backend/.env
    ```
-2. Create `backend/.env`:
+   Set `MOBSF_API_KEY` and `JWT_SECRET`, each to its own value from `openssl rand -hex 32`.
+   There are no built-in fallbacks: the API refuses to start while either is empty.
+2. Start MongoDB, Redis and MobSF, passing the same file so MobSF gets the same API key:
    ```bash
-   PORT=3001
-   MONGO_URI=mongodb://127.0.0.1:27017/mobsfDB
-   MOBSF_URL=http://127.0.0.1:8000
-   MOBSF_API_KEY=<the API key shown on MobSF's API docs page at http://localhost:8000/api_docs>
-   JWT_SECRET=<any long random string>
+   docker compose --env-file backend/.env up -d
    ```
-3. Start the API and create a test user:
+3. Create a test user and start the API (`seed.js` needs `SEED_EMAIL` and `SEED_PASSWORD`,
+   and refuses to run with `NODE_ENV=production`):
    ```bash
    cd backend
    npm install
+   read -r SEED_EMAIL       # type the test user's email, then Enter
+   read -rs SEED_PASSWORD   # type the password (not echoed), then Enter
+   export SEED_EMAIL SEED_PASSWORD
    node seed.js
    npm run dev
    ```
@@ -63,9 +65,24 @@ You need Docker and Node.js 18 or later.
    npm install
    npm run dev
    ```
-5. Open http://localhost:5173 and sign in with the test user from `seed.js`.
+5. Open http://localhost:5173 and sign in with the test user you created.
 
-The Vite dev server forwards `/api` to the API on port 3001.
+The Vite dev server forwards `/api` to the API. Both use `PORT` (from the shell or `backend/.env`),
+default 3001.
+
+### Environment variables (`backend/.env`)
+
+| Variable | Required | Default |
+|---|---|---|
+| `MOBSF_API_KEY` | yes | none |
+| `JWT_SECRET` | yes | none |
+| `PORT` | no | `3001` |
+| `MONGO_URI` | no | `mongodb://127.0.0.1:27017/mobsfDB` |
+| `REDIS_URL` | no | `redis://127.0.0.1:6379` |
+| `MOBSF_URL` | no | `http://localhost:8000` |
+| `UPLOAD_DIR` | no | `uploads/` |
+
+Run the backend tests with `cd backend && npm test` (no MongoDB, Redis or MobSF needed).
 
 ## API
 
@@ -86,12 +103,13 @@ All `/api/scans` routes need `Authorization: Bearer <token>`.
 - OWASP Mobile Top 10 mapping on the dashboard (the panel exists, the mapping does not yet)
 - Sign-up page and a deployed demo
 - Object storage (S3 or MinIO) for APKs and reports, instead of local disk
-- Tests and CI
+- Wider test coverage (only config and token signing are tested so far) and CI
 - iOS (IPA) support and a CLI or GitHub Action to scan from CI
 
 ## Security notes
 
-- Never commit `.env`. The values in `seed.js` are for local testing only.
+- Never commit `.env`. No credentials are built into the code; set your own.
+- Earlier commits contain placeholder fallback values for the MobSF key and JWT secret. Treat both as public and never reuse them.
 - Uploaded APKs are deleted after each scan, whether it succeeds or fails.
 
 ## License

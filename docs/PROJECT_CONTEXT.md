@@ -4,27 +4,32 @@ The concise, always-current knowledge base for agents. **Keep it ≤ 80 lines.**
 exploring code; update it in the same change that alters what it describes. Details belong in
 `docs/ARCHITECTURE.md`, `docs/API_CONTRACTS.md` and `docs/decisions/`; link, don't copy.
 
-_Last reviewed: 2026-12-17 at commit `<sha>`_
+_Last reviewed: 2026-12-22_
 
 ## Purpose
-_One or two sentences: what this project does and for whom._
+Web dashboard that scans Android APKs with MobSF and shows a score, findings and a PDF summary.
 
 ## Architecture
-_Main components and how they talk to each other (3–8 bullets). Entry points with paths._
+- React/Vite frontend (`frontend/src`) calls relative `/api`; the dev server proxies to the API.
+- Express API (`backend/server.js`), MongoDB for users and scans.
+- BullMQ worker on Redis (`backend/queues/scanQueue.js`, inside the API process) calls MobSF.
 
 ## Stack and key dependencies
 _Language/runtime versions, frameworks, and every dependency that shapes the design (why it's here)._
 
 ## Conventions
-_Layout, naming, error handling, logging, testing style, commit style: only what differs from defaults._
+- All settings come from `backend/config/env.js`; secrets have no fallback (startup fails).
+- `PORT` (default 3001) is read by both the API and the Vite proxy.
+- Tests: `node:test` in `backend/tests/*-test.js`. Conventional Commits.
 
 ## Commands
 - Setup: `npm ci`
-- Test: `npm test`
+- Test: `cd backend && npm test` (no root package.json; `npm ci` in `backend/` and `frontend/`)
 - All checks: `~/Projects/.workspace/quality/quality.sh .`
 
 ## Important decisions
 _One line per accepted ADR: `NNNN — decision — why`._
 
 ## Known pitfalls
-_Things that have bitten agents before (flaky tests, generated files, env quirks)._
+- `frontend` `npm run lint` fails on main (ESLint not installed; M0 adds it).
+- `docker-compose.yml` still has a placeholder fallback for the MobSF key; use `--env-file backend/.env`.
