@@ -97,6 +97,6 @@ test('seed script connects to MONGO_URI', () => {
 test('seed script does not print a rejected password', () => {
     const r = seed({ SEED_EMAIL: 'a@example.com', SEED_PASSWORD: 'zq9x' });
     assert.equal(r.status, 1);
-    assert.match(r.stderr, /at least 6 characters/);
+    assert.match(r.stderr, /at least 10 characters/); // M1 raised the minimum from 6
     assert.doesNotMatch(r.stdout + r.stderr, /zq9x/);
 });

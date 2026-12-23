@@ -6,6 +6,10 @@ import jwt from 'jsonwebtoken';
 const secret = randomBytes(32).toString('hex');
 process.env.JWT_SECRET = secret;
 process.env.MOBSF_API_KEY = randomBytes(16).toString('hex');
+// Required by config/env.js since M1; no connection is made in this test.
+process.env.MONGO_URI = 'mongodb://127.0.0.1:27017/mobsec-test';
+process.env.REDIS_URL = 'redis://127.0.0.1:6379';
+process.env.CORS_ORIGINS = 'http://localhost:5173';
 process.env.NODE_ENV = 'production'; // keeps the logger off the console
 
 let User, protect, loginUser;
