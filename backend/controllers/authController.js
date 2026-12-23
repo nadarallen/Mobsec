@@ -1,10 +1,43 @@
-import User from '../models/User.js';
 import jwt from 'jsonwebtoken';
+import { z } from 'zod';
+import User from '../models/User.js';
 import { config } from '../config/env.js';
+
+const emailSchema = z
+    .string('Email must be a string')
+    .trim()
+    .toLowerCase()
+    .pipe(z.email('Invalid email format'));
+
+const registerSchema = z.object({
+    username: z
+        .string('Username must be a string')
+        .trim()
+        .min(3, 'Username must be at least 3 characters'),
+    email: emailSchema,
+    password: z
+        .string('Password must be a string')
+        .min(10, 'Password must be at least 10 characters')
+});
+
+const loginSchema = z.object({
+    email: emailSchema,
+    password: z.string('Password must be a string').min(1, 'Password is required')
+});
+
+const parseBody = (schema, body, res) => {
+    const parsed = schema.safeParse(body);
+    if (!parsed.success) {
+        res.status(400).json({ error: parsed.error.issues[0]?.message || 'Invalid request body' });
+        return null;
+    }
+    return parsed.data;
+};
 
 const generateToken = (id) => {
     return jwt.sign({ id }, config.JWT_SECRET, {
-        expiresIn: '30d'
+        algorithm: 'HS256',
+        expiresIn: '1h'
     });
 };
 
@@ -14,28 +47,30 @@ const generateToken = (id) => {
  * @access  Public
  */
 export const registerUser = async (req, res, next) => {
-    try {
-        const { username, email, password } = req.body;
+    const data = parseBody(registerSchema, req.body, res);
+    if (!data) return;
 
-        const userExists = await User.findOne({ email });
+    try {
+        const { username, email, password } = data;
+
+        const userExists = await User.findOne({ $or: [{ email }, { username }] });
         if (userExists) {
-            return res.status(400).json({ error: 'User already exists' });
+            return res.status(409).json({ error: 'User already exists' });
         }
 
         const user = await User.create({ username, email, password });
 
-        if (user) {
-            res.status(201).json({
-                _id: user._id,
-                username: user.username,
-                email: user.email,
-                token: generateToken(user._id)
-            });
-        } else {
-            res.status(400).json({ error: 'Invalid user data' });
-        }
+        return res.status(201).json({
+            _id: user._id,
+            username: user.username,
+            email: user.email,
+            token: generateToken(user._id)
+        });
     } catch (error) {
-        next(error);
+        if (error?.code === 11000) {
+            return res.status(409).json({ error: 'User already exists' });
+        }
+        return next(error);
     }
 };
 
@@ -45,22 +80,25 @@ export const registerUser = async (req, res, next) => {
  * @access  Public
  */
 export const loginUser = async (req, res, next) => {
+    const data = parseBody(loginSchema, req.body, res);
+    if (!data) return;
+
     try {
-        const { email, password } = req.body;
+        const { email, password } = data;
 
         const user = await User.findOne({ email }).select('+password');
 
         if (user && (await user.matchPassword(password))) {
-            res.json({
+            return res.json({
                 _id: user._id,
                 username: user.username,
                 email: user.email,
                 token: generateToken(user._id)
             });
-        } else {
-            res.status(401).json({ error: 'Invalid email or password' });
         }
+
+        return res.status(401).json({ error: 'Invalid email or password' });
     } catch (error) {
-        next(error);
+        return next(error);
     }
 };

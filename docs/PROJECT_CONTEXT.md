@@ -21,7 +21,8 @@ _Language/runtime versions, frameworks, and every dependency that shapes the des
 - Settings come from `backend/config/env.js`; secrets have no fallback, and the old public
   placeholders are refused (startup fails).
 - `PORT` (default 3001) is read by both the API and the Vite proxy.
-- Tests: `node:test` in `backend/tests/*-test.js`. Conventional Commits.
+- Settings: `MONGO_URI`, `REDIS_URL` and `CORS_ORIGINS` are required too (M1), and `JWT_SECRET` must be at least 32 characters.
+- Tests: `node:test` in `backend/tests/*-test.js` and vitest in `backend/tests/*.test.js`; `npm test` runs both. Conventional Commits.
 
 ## Commands
 - Setup: `cd backend && npm ci && cd ../frontend && npm ci`
@@ -32,6 +33,4 @@ _Language/runtime versions, frameworks, and every dependency that shapes the des
 _One line per accepted ADR: `NNNN — decision — why`._
 
 ## Known pitfalls
-- `frontend` `npm run lint` fails on main (ESLint not installed; M0 adds it).
 - Every `docker compose` command needs `--env-file backend/.env` (or an exported `MOBSF_API_KEY`).
-- `test_pdf.js` and `clear_db.js` connect to MongoDB without going through `config`.
