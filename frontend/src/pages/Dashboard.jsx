@@ -6,7 +6,6 @@ import {
     CheckCircle2, AlertTriangle, FileWarning, Download
 } from 'lucide-react';
 import {
-    BarChart, Bar, XAxis, YAxis, CartesianGrid,
     Tooltip, Legend, ResponsiveContainer, PieChart, Pie, Cell
 } from 'recharts';
 

@@ -1,8 +1,7 @@
-import { useState, useRef, useContext } from 'react';
+import { useState, useRef } from 'react';
 import axios from 'axios';
-import { AuthContext } from '../context/AuthContext';
 import { useNavigate } from 'react-router-dom';
-import { UploadCloud, FileType2, X, AlertOctagon, CheckCircle2 } from 'lucide-react';
+import { UploadCloud, FileType2, X, AlertOctagon } from 'lucide-react';
 
 export default function Upload() {
     const [file, setFile] = useState(null);
@@ -12,7 +11,6 @@ export default function Upload() {
     const [uploading, setUploading] = useState(false);
 
     const fileInputRef = useRef(null);
-    const { user } = useContext(AuthContext);
     const navigate = useNavigate();
 
     const handleDragOver = (e) => {
