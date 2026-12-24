@@ -1,4 +1,4 @@
-FROM node:18-alpine
+FROM node:22.24.0-alpine
 
 # Create app directory
 WORKDIR /usr/src/app
@@ -8,7 +8,7 @@ RUN apk add --no-cache make gcc g++ python3
 
 # Install app dependencies
 COPY package*.json ./
-RUN npm ci --only=production
+RUN npm ci --omit=dev
 
 # Bundle app source
 COPY . .
