@@ -84,7 +84,11 @@ export const getScanStatus = async (req, res, next) => {
 
         // Apply Custom Risk Scoring if completed
         let riskAssessment = null;
-        if (scan.status === 'completed' && scan.securityScore) {
+        if (
+            scan.status === 'completed' &&
+            scan.securityScore !== null &&
+            scan.securityScore !== undefined
+        ) {
             riskAssessment = calculateAI_RiskScore(scan.securityScore);
         }
 

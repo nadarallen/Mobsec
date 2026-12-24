@@ -27,6 +27,10 @@ export const errorHandler = (err, req, res, next) => {
         return res.status(413).json({ error: 'File size too large.' });
     }
 
+    if (err.name === 'MulterError') {
+        return res.status(400).json({ error: 'Invalid upload' });
+    }
+
     if (err.code === 11000) {
         return res.status(409).json({ error: 'Resource already exists' });
     }
