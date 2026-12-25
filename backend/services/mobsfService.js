@@ -25,7 +25,8 @@ export const analyzeAPK = async (filePath) => {
         const uploadResponse = await axios.post(`${config.MOBSF_URL}/api/v1/upload`, form, {
             headers: getHeaders(form.getHeaders()),
             maxBodyLength: Infinity,
-            maxContentLength: Infinity
+            maxContentLength: Infinity,
+            timeout: 10 * 60 * 1000
         });
 
         const { hash, scan_type, file_name } = uploadResponse.data;
@@ -41,7 +42,7 @@ export const analyzeAPK = async (filePath) => {
 
         const scanResponse = await axios.post(`${config.MOBSF_URL}/api/v1/scan`, scanData.toString(), {
             headers: getHeaders({ 'Content-Type': 'application/x-www-form-urlencoded' }),
-            timeout: 0 // Do not timeout Axios, wait for MobSF
+            timeout: 30 * 60 * 1000
         });
 
         logger.info(`Scan Completed. Fetching JSON report for hash: ${hash}`);
@@ -52,36 +53,14 @@ export const analyzeAPK = async (filePath) => {
 
         const reportResponse = await axios.post(`${config.MOBSF_URL}/api/v1/report_json`, reportData.toString(), {
             headers: getHeaders({ 'Content-Type': 'application/x-www-form-urlencoded' }),
-            timeout: 0
+            timeout: 2 * 60 * 1000
         });
 
-        // Calculate KPI Metrics for Dashboard
-        const rawData = reportResponse.data;
-        let critVulnCount = 0;
-
-        // Tally high severity manifest issues
-        let manifestIssues = rawData.manifest_analysis || [];
-        if (!Array.isArray(manifestIssues) && typeof manifestIssues === 'object') {
-            manifestIssues = Object.values(manifestIssues).flat();
-        }
-        critVulnCount += manifestIssues.filter(i => i.severity === 'high' || i.severity === 'warning').length;
-
-        // Tally high severity code issues
-        const codeIssues = rawData.code_analysis || {};
-        Object.keys(codeIssues).forEach(issue => {
-            if (codeIssues[issue].metadata && codeIssues[issue].metadata.severity === 'high') {
-                critVulnCount++;
-            }
-        });
-
-        // Tally secrets
-        const secretsCount = rawData.secrets ? rawData.secrets.length : 0;
+        const parsed = parseReport(reportResponse.data);
 
         return {
             hash: hash,
-            securityScore: reportResponse.data.security_score || 0,
-            criticalVulnerabilities: critVulnCount,
-            exposedSecrets: secretsCount,
+            ...parsed,
             reportId: hash,
             rawOutput: reportResponse.data
         };
@@ -97,10 +76,67 @@ export const analyzeAPK = async (filePath) => {
 };
 
 /**
+ * Parses a MobSF v4.7.1 report_json payload into normalized dashboard metrics.
+ * Tolerates missing or malformed sections.
+ * @param {object} report - Raw MobSF JSON report
+ * @returns {object}
+ */
+export const parseReport = (report) => {
+    const safeReport = report && typeof report === 'object' ? report : {};
+    const appsec = safeReport.appsec && typeof safeReport.appsec === 'object' ? safeReport.appsec : {};
+
+    const rawScore = appsec.security_score;
+    const securityScore = typeof rawScore === 'number' && !Number.isNaN(rawScore) ? rawScore : null;
+
+    const severityCounts = {
+        high: Array.isArray(appsec.high) ? appsec.high.length : 0,
+        warning: Array.isArray(appsec.warning) ? appsec.warning.length : 0,
+        info: Array.isArray(appsec.info) ? appsec.info.length : 0,
+        secure: Array.isArray(appsec.secure) ? appsec.secure.length : 0,
+    };
+
+    const owaspCounts = {
+        M1: 0, M2: 0, M3: 0, M4: 0, M5: 0,
+        M6: 0, M7: 0, M8: 0, M9: 0, M10: 0,
+    };
+
+    const findings = safeReport.code_analysis && typeof safeReport.code_analysis === 'object'
+        && safeReport.code_analysis.findings && typeof safeReport.code_analysis.findings === 'object'
+        ? safeReport.code_analysis.findings
+        : {};
+
+    for (const rule of Object.values(findings)) {
+        const meta = rule && typeof rule === 'object' ? rule.metadata : null;
+        if (!meta || typeof meta !== 'object') continue;
+        if (meta.severity !== 'high' && meta.severity !== 'warning') continue;
+
+        const owasp = typeof meta['owasp-mobile'] === 'string' ? meta['owasp-mobile'].trim() : '';
+        const match = owasp.match(/^(M(?:10|[1-9]))(?:\b|:)/i);
+        if (match) {
+            const key = match[1].toUpperCase();
+            if (Object.hasOwn(owaspCounts, key)) {
+                owaspCounts[key] += 1;
+            }
+        }
+    }
+
+    return {
+        securityScore,
+        severityCounts,
+        criticalVulnerabilities: severityCounts.high,
+        exposedSecrets: Array.isArray(safeReport.secrets) ? safeReport.secrets.length : 0,
+        owaspCounts,
+    };
+};
+
+/**
  * Generates an overall Risk Category based on MobSF Security Score
  */
 export const calculateAI_RiskScore = (mobsfScore) => {
-    if (mobsfScore >= 80) return { category: 'Low Risk', msg: 'App is highly secure.' };
-    if (mobsfScore >= 50) return { category: 'Medium Risk', msg: 'App has medium level vulnerabilities.' };
-    return { category: 'High Risk', msg: 'App is critically vulnerable. Do not deploy.' };
+    if (mobsfScore === null || mobsfScore === undefined || typeof mobsfScore !== 'number' || Number.isNaN(mobsfScore)) {
+        return { category: 'Not rated', msg: 'MobSF did not return a score.' };
+    }
+    if (mobsfScore >= 80) return { category: 'Low Risk', msg: 'MobSF gave this app a high score. A manual review is still needed.' };
+    if (mobsfScore >= 50) return { category: 'Medium Risk', msg: 'MobSF gave this app a medium score. Review the findings before release.' };
+    return { category: 'High Risk', msg: 'MobSF gave this app a low score. Fix the high-severity findings before release.' };
 };

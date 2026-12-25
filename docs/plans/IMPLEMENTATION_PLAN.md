@@ -29,21 +29,21 @@ F10 Port mismatch (env.js 3000, server.js 3001); no tests, no backend lint, no C
 ## Milestones
 ### M0 — Repo hygiene (CP, parallel with M1)
 Owned: backend/{dump.js,dump_mobsf.js,fetch_363.js,test_pdf.js,clear_db.js,seed.js}, frontend/.eslintrc*, frontend/src/** (lint fixes only), README.md
-- [ ] Delete the five debug scripts (F9).
-- [ ] seed.js: take SEED_EMAIL / SEED_PASSWORD from env, refuse to run when NODE_ENV=production or when they are unset.
-- [ ] Add a frontend ESLint config so `npm run lint` passes; fix only lint errors.
-- [ ] README: setup steps, required env vars, no default credentials.
+- [x] Delete the five debug scripts (F9).
+- [x] seed.js: take SEED_EMAIL / SEED_PASSWORD from env, refuse to run when NODE_ENV=production or when they are unset.
+- [x] Add a frontend ESLint config so `npm run lint` passes; fix only lint errors.
+- [x] README: setup steps, required env vars, no default credentials.
 
 ### M1 — Secrets and auth hardening (AG, xhigh)
 Owned: backend/config/**, backend/server.js, backend/controllers/authController.js, backend/middlewares/{authMiddleware,errorHandler}.js, backend/routes/authRoutes.js, backend/models/User.js, backend/package.json + lock, backend/tests/**, backend/.env.example, backend/vitest.config.*
 New deps allowed: zod, vitest, supertest, mongodb-memory-server (dev).
-- [ ] env.js: one validated config (zod); JWT_SECRET (≥32 chars), MOBSF_API_KEY, MONGO_URI, REDIS_URL, CORS_ORIGINS required; process exits with a clear message when one is missing. Remove every hard-coded fallback (F1, F2). One PORT default (F10).
-- [ ] Split app.js (express app) from server.js (listen) so tests can import the app.
-- [ ] zod validation for register/login bodies: strings only, email format, password ≥ 10 chars (F3). Duplicate key → 409.
-- [ ] Auth limiter on /api/auth (e.g. 10/15 min); CORS allowlist from CORS_ORIGINS (F5).
-- [ ] JWT expiry 1h, algorithm pinned to HS256 on verify (F4, backend side).
-- [ ] errorHandler: no stack traces or internal messages outside development.
-- [ ] `npm test` (vitest + supertest + mongodb-memory-server) covers: register/login happy path, operator-injection body rejected, missing token, bad token, rate limit.
+- [x] env.js: one validated config (zod); JWT_SECRET (≥32 chars), MOBSF_API_KEY, MONGO_URI, REDIS_URL, CORS_ORIGINS required; process exits with a clear message when one is missing. Remove every hard-coded fallback (F1, F2). One PORT default (F10).
+- [x] Split app.js (express app) from server.js (listen) so tests can import the app.
+- [x] zod validation for register/login bodies: strings only, email format, password ≥ 10 chars (F3). Duplicate key → 409.
+- [x] Auth limiter on /api/auth (e.g. 10/15 min); CORS allowlist from CORS_ORIGINS (F5).
+- [x] JWT expiry 1h, algorithm pinned to HS256 on verify (F4, backend side).
+- [x] errorHandler: no stack traces or internal messages outside development.
+- [x] `npm test` (vitest + supertest + mongodb-memory-server) covers: register/login happy path, operator-injection body rejected, missing token, bad token, rate limit.
 
 ### M2 — Upload and scan pipeline (AG, high) — after M1 merged
 Owned: backend/middlewares/uploadMiddleware.js, backend/controllers/scanController.js, backend/routes/scanRoutes.js, backend/queues/**, backend/services/**, backend/utils/**, backend/models/Scan.js, backend/worker.js, backend/tests/**, backend/package.json + lock

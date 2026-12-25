@@ -1,6 +1,7 @@
-import { useState, useContext } from 'react';
+import { useState, useContext, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { AuthContext } from '../context/AuthContext';
+import { SESSION_EXPIRED_KEY } from '../api';
 import { Lock, Mail, ShieldAlert } from 'lucide-react';
 
 export default function Login() {
@@ -11,6 +12,14 @@ export default function Login() {
 
     const { login } = useContext(AuthContext);
     const navigate = useNavigate();
+
+    useEffect(() => {
+        const notice = sessionStorage.getItem(SESSION_EXPIRED_KEY);
+        if (notice) {
+            setError(notice);
+            sessionStorage.removeItem(SESSION_EXPIRED_KEY);
+        }
+    }, []);
 
     const handleSubmit = async (e) => {
         e.preventDefault();
@@ -32,10 +41,10 @@ export default function Login() {
                 <div>
                     <ShieldAlert className="mx-auto h-12 w-12 text-brand-500 animate-pulse-slow" />
                     <h2 className="mt-6 text-center text-3xl font-extrabold text-white">
-                        Access Security Portal
+                        Sign in
                     </h2>
                     <p className="mt-2 text-center text-sm text-gray-400">
-                        Authenticate to initiate MobSF static analysis scans.
+                        Sign in to upload APKs and see your scan results.
                     </p>
                 </div>
 
@@ -48,13 +57,15 @@ export default function Login() {
                 <form className="mt-8 space-y-6" onSubmit={handleSubmit}>
                     <div className="rounded-md shadow-sm space-y-4">
                         <div>
-                            <label className="sr-only">Email address</label>
+                            <label htmlFor="login-email" className="sr-only">Email address</label>
                             <div className="relative">
                                 <div className="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none">
                                     <Mail className="h-5 w-5 text-gray-500" />
                                 </div>
                                 <input
+                                    id="login-email"
                                     type="email"
+                                    autoComplete="email"
                                     required
                                     className="appearance-none rounded-lg relative block w-full pl-10 px-3 py-3 border border-gray-700 placeholder-gray-500 text-white bg-gray-900/50 focus:outline-none focus:ring-2 focus:ring-brand-500 focus:border-brand-500 focus:z-10 sm:text-sm transition-all"
                                     placeholder="Email address"
@@ -64,13 +75,15 @@ export default function Login() {
                             </div>
                         </div>
                         <div>
-                            <label className="sr-only">Password</label>
+                            <label htmlFor="login-password" className="sr-only">Password</label>
                             <div className="relative">
                                 <div className="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none">
                                     <Lock className="h-5 w-5 text-gray-500" />
                                 </div>
                                 <input
+                                    id="login-password"
                                     type="password"
+                                    autoComplete="current-password"
                                     required
                                     className="appearance-none rounded-lg relative block w-full pl-10 px-3 py-3 border border-gray-700 placeholder-gray-500 text-white bg-gray-900/50 focus:outline-none focus:ring-2 focus:ring-brand-500 focus:border-brand-500 focus:z-10 sm:text-sm transition-all"
                                     placeholder="Password"
@@ -87,7 +100,7 @@ export default function Login() {
                             disabled={loading}
                             className="group relative w-full flex justify-center py-3 px-4 border border-transparent text-sm font-medium rounded-lg text-white bg-brand-600 hover:bg-brand-500 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-brand-500 focus:ring-offset-gray-900 transition-all shadow-lg shadow-brand-500/20 disabled:opacity-50"
                         >
-                            {loading ? 'Authenticating...' : 'Sign In'}
+                            {loading ? 'Authenticating...' : 'Sign in'}
                         </button>
                     </div>
                 </form>

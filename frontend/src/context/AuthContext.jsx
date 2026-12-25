@@ -1,5 +1,5 @@
 import { createContext, useState, useEffect } from 'react';
-import axios from 'axios';
+import api, { getStoredUser } from '../api';
 
 // Create Context
 export const AuthContext = createContext();
@@ -10,17 +10,21 @@ export const AuthProvider = ({ children }) => {
     const [loading, setLoading] = useState(true);
 
     useEffect(() => {
-        // Hydrate from localStorage
-        const storedUser = localStorage.getItem('mobsf_user');
-        if (storedUser) {
-            setUser(JSON.parse(storedUser));
-        }
+        // Hydrate from localStorage safely
+        setUser(getStoredUser());
         setLoading(false);
+
+        const handleUnauthorized = () => {
+            setUser(null);
+        };
+
+        window.addEventListener('mobsf:unauthorized', handleUnauthorized);
+        return () => window.removeEventListener('mobsf:unauthorized', handleUnauthorized);
     }, []);
 
     const login = async (email, password) => {
         try {
-            const res = await axios.post('/api/auth/login', { email, password });
+            const res = await api.post('/api/auth/login', { email, password });
             setUser(res.data);
             localStorage.setItem('mobsf_user', JSON.stringify(res.data));
             return { success: true };

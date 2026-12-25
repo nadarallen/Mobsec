@@ -33,6 +33,15 @@ const ScanSchema = new mongoose.Schema({
         type: Number,
         default: 0
     },
+    severityCounts: {
+        high: { type: Number },
+        warning: { type: Number },
+        info: { type: Number },
+        secure: { type: Number }
+    },
+    owaspCounts: {
+        type: Object
+    },
     errorMessage: {
         type: String
     }

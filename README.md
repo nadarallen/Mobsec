@@ -6,15 +6,25 @@ a count of high-severity findings and exposed secrets, plus a downloadable PDF s
 
 **Status: working prototype, run locally.** It is not deployed, and some parts are still planned (see below).
 
+## Screenshots
+
+![Mobsec dashboard showing a scan summary, severity chart, and OWASP Mobile Top 10 chart](docs/images/dashboard.png)
+
+| New scan | Mobile dashboard | PDF report |
+|---|---|---|
+| ![New scan upload form](docs/images/new-scan.png) | ![Mobsec dashboard on mobile](docs/images/dashboard-mobile.png) | ![Downloaded PDF summary report](docs/images/pdf-report.png) |
+
+*Shown: a real MobSF v4.7.1 scan of InsecureBankv2, a public training app that is vulnerable on purpose.*
+
 ## What works now
 
-- **Login** with JWT (bcrypt-hashed passwords). There is no sign-up page yet, so you create a test user with the seed script.
+- **Login** with JWT (bcrypt-hashed passwords, 1-hour sessions). There is no sign-up page yet, so you create a test user with the seed script.
 - **APK upload** with three checks: `.apk` extension, MIME type, and the ZIP magic bytes (`PK\x03\x04`), so a renamed file is rejected.
 - **Background scanning** with BullMQ on Redis. The upload returns `202` at once, and the dashboard polls for the result, so a slow MobSF scan never times out the request.
-- **Scan results** saved in MongoDB per user: MobSF security score, high-severity manifest and code findings, and secrets count. Users can only see their own scans.
-- **Risk label** (Low, Medium or High) from the MobSF security score, using fixed cut-offs of 80 and 50.
-- **PDF summary** generated with PDFKit, downloadable from the dashboard.
-- **Hardening:** Helmet headers, a rate limit of 100 requests per 15 minutes per IP on `/api`, central error handling, and Winston logs.
+- **Scan results** saved in MongoDB per user: MobSF security score, severity chart and OWASP Mobile Top 10 chart from MobSF's own findings, high-severity manifest and code findings, and secrets count. Users can only see their own scans.
+- **Risk label** (`Low Risk` at 80+, `Medium Risk` at 50–79, `High Risk` below 50, or `Not rated` if MobSF did not return a score) from `backend/services/mobsfService.js`.
+- **PDF summary** generated with PDFKit, downloadable from the dashboard: lists high-severity findings, dangerous permissions, a count of possible secrets (never their values), and a checklist of what MobSF reported.
+- **Hardening:** Helmet headers, rate limits per IP (100 requests per 15 minutes on `/api`, 600 per 15 minutes on `GET /api/scans`, 10 per 15 minutes on `/api/auth`), central error handling, and Winston logs.
 
 ## How it works
 
@@ -36,16 +46,16 @@ React (Vite) ──/api──> Express API ──> MongoDB (users, scans)
 
 ## Run it locally
 
-You need Docker and Node.js 18 or later.
+You need Docker and Node.js 22.24 (see `.nvmrc`).
 
 1. Create `backend/.env` from the template:
    ```bash
    cp backend/.env.example backend/.env
    ```
-   Set `MOBSF_API_KEY` and `JWT_SECRET`, each to its own value from `openssl rand -hex 32`.
+   Set `MOBSF_API_KEY` and `JWT_SECRET` (32+ characters), each to its own value from `openssl rand -hex 32`.
    There are no built-in fallbacks: the API refuses to start while either is empty or still holds
    one of the old public placeholder values.
-2. Start MongoDB, Redis and MobSF, passing the same file so MobSF gets the same API key:
+2. Start MongoDB, Redis and MobSF (pinned to `v4.7.1`, ports bound to `127.0.0.1`), passing the same file so MobSF gets the same API key:
    ```bash
    docker compose --env-file backend/.env up -d
    ```
@@ -62,7 +72,7 @@ You need Docker and Node.js 18 or later.
    npm install
    ```
    The next command waits twice: type the test user's email and press Enter, then type a password
-   of at least 6 characters (not echoed) and press Enter.
+   of at least 10 characters (not echoed) and press Enter.
    ```bash
    read -r SEED_EMAIL && read -rs SEED_PASSWORD && export SEED_EMAIL SEED_PASSWORD && node seed.js
    ```
@@ -86,14 +96,18 @@ default 3001.
 | Variable | Required | Default |
 |---|---|---|
 | `MOBSF_API_KEY` | yes | none |
-| `JWT_SECRET` | yes | none |
+| `JWT_SECRET` | yes | none (32+ characters) |
+| `MONGO_URI` | yes | none |
+| `REDIS_URL` | yes | none |
+| `CORS_ORIGINS` | yes | none (comma-separated, `*` refused) |
 | `PORT` | no | `3001` |
-| `MONGO_URI` | no | `mongodb://127.0.0.1:27017/mobsfDB` |
-| `REDIS_URL` | no | `redis://127.0.0.1:6379` |
 | `MOBSF_URL` | no | `http://localhost:8000` |
 | `UPLOAD_DIR` | no | `uploads/` |
+| `MAX_FILE_SIZE` | no | `524288000` (500 MB) |
+| `TRUST_PROXY` | no | `0` (number of proxy hops) |
+| `NODE_ENV` | no | `production` (template sets `development`) |
 
-Run the backend tests with `cd backend && npm test` (no MongoDB, Redis or MobSF needed).
+Run the backend tests (`node:test` plus `vitest`) with `cd backend && npm test` (no MongoDB, Redis or MobSF needed).
 
 ## API
 
@@ -111,11 +125,17 @@ All `/api/scans` routes need `Authorization: Bearer <token>`.
 
 ## Planned
 
-- OWASP Mobile Top 10 mapping on the dashboard (the panel exists, the mapping does not yet)
 - Sign-up page and a deployed demo
 - Object storage (S3 or MinIO) for APKs and reports, instead of local disk
-- Wider test coverage (only config and token signing are tested so far) and CI
+- Wider test coverage, especially the frontend, which has no tests yet
 - iOS (IPA) support and a CLI or GitHub Action to scan from CI
+
+## Known limits
+
+- Registration is an open API endpoint (`POST /api/auth/register`) with no sign-up page.
+- The score and findings come from MobSF static analysis only.
+- APKs and PDFs are stored on local disk.
+- `react-router-dom` has an open advisory judged not reachable here; an upgrade is planned.
 
 ## Security notes
 
@@ -125,4 +145,4 @@ All `/api/scans` routes need `Authorization: Bearer <token>`.
 
 ## License
 
-<Add a LICENSE file, for example MIT, and name it here.>
+[MIT](LICENSE)

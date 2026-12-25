@@ -18,17 +18,24 @@ const loadConfig = (env) =>
          console.log(JSON.stringify({ port: config.PORT, redis: config.REDIS_URL }));`], env);
 
 const KEY = 'dummy-mobsf-value';
-const JWT = 'dummy-jwt-value';
+const JWT = 'dummy-jwt-value-at-least-32-characters';
+// MONGO_URI, REDIS_URL and CORS_ORIGINS are required too since M1 (no defaults).
+const BASE = {
+    MONGO_URI: 'mongodb://127.0.0.1:27017/mobsfDB',
+    REDIS_URL: 'redis://127.0.0.1:6379',
+    CORS_ORIGINS: 'http://localhost:5173',
+};
 
 test('refuses to start without any secret and names both', () => {
     const r = loadConfig({});
     assert.notEqual(r.status, 0);
-    assert.match(r.stderr, /Missing required environment variable\(s\): MOBSF_API_KEY, JWT_SECRET\./);
+    assert.match(r.stderr,
+        /Missing required environment variable\(s\): MOBSF_API_KEY, JWT_SECRET, MONGO_URI, REDIS_URL, CORS_ORIGINS\./);
 });
 
 for (const [name, env] of [
-    ['MOBSF_API_KEY', { JWT_SECRET: JWT }],
-    ['JWT_SECRET', { MOBSF_API_KEY: KEY }],
+    ['MOBSF_API_KEY', { ...BASE, JWT_SECRET: JWT }],
+    ['JWT_SECRET', { ...BASE, MOBSF_API_KEY: KEY }],
 ]) {
     test(`refuses to start without ${name} and prints no values`, () => {
         for (const blank of [{}, { [name]: '' }, { [name]: '   ' }]) {
@@ -41,14 +48,14 @@ for (const [name, env] of [
 }
 
 test('loads with both secrets, using the documented defaults', () => {
-    const r = loadConfig({ MOBSF_API_KEY: KEY, JWT_SECRET: JWT });
+    const r = loadConfig({ ...BASE, MOBSF_API_KEY: KEY, JWT_SECRET: JWT });
     assert.equal(r.status, 0, r.stderr);
     assert.deepEqual(JSON.parse(r.stdout), { port: 3001, redis: 'redis://127.0.0.1:6379' });
 });
 
 test('PORT overrides the default', () => {
-    const r = loadConfig({ MOBSF_API_KEY: KEY, JWT_SECRET: JWT, PORT: '4321' });
-    assert.equal(JSON.parse(r.stdout).port, '4321');
+    const r = loadConfig({ ...BASE, MOBSF_API_KEY: KEY, JWT_SECRET: JWT, PORT: '4321' });
+    assert.equal(JSON.parse(r.stdout).port, 4321);
 });
 
 for (const [name, placeholder] of [
@@ -57,7 +64,7 @@ for (const [name, placeholder] of [
 ]) {
     test(`refuses the public placeholder for ${name}`, () => {
         for (const value of [placeholder, ` ${placeholder} `]) {
-            const r = loadConfig({ MOBSF_API_KEY: KEY, JWT_SECRET: JWT, [name]: value });
+            const r = loadConfig({ ...BASE, MOBSF_API_KEY: KEY, JWT_SECRET: JWT, [name]: value });
             assert.notEqual(r.status, 0);
             assert.match(r.stderr, new RegExp(`placeholder value in: ${name}\\.`));
             assert.doesNotMatch(r.stderr, new RegExp(placeholder));
@@ -65,7 +72,7 @@ for (const [name, placeholder] of [
     });
 }
 
-const secrets = { MOBSF_API_KEY: KEY, JWT_SECRET: JWT };
+const secrets = { ...BASE, MOBSF_API_KEY: KEY, JWT_SECRET: JWT };
 const stub = new URL('./stub-db.js', import.meta.url).href;
 const seed = (env) => run(['--import', stub, seedScript], { ...secrets, ...env });
 
@@ -90,6 +97,6 @@ test('seed script connects to MONGO_URI', () => {
 test('seed script does not print a rejected password', () => {
     const r = seed({ SEED_EMAIL: 'a@example.com', SEED_PASSWORD: 'zq9x' });
     assert.equal(r.status, 1);
-    assert.match(r.stderr, /at least 6 characters/);
+    assert.match(r.stderr, /at least 10 characters/); // M1 raised the minimum from 6
     assert.doesNotMatch(r.stdout + r.stderr, /zq9x/);
 });

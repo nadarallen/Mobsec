@@ -22,7 +22,7 @@ const storage = multer.diskStorage({
 });
 
 // File validation filter
-const fileFilter = (req, file, cb) => {
+export const fileFilter = (req, file, cb) => {
     const ext = path.extname(file.originalname).toLowerCase();
     const mime = file.mimetype;
 
@@ -30,7 +30,10 @@ const fileFilter = (req, file, cb) => {
     // (Magic byte validation happens inside the service layer)
     // Validate extension first.
     if (ext !== '.apk') {
-        return cb(new Error('Only Android (.apk) files are allowed.'), false);
+        const error = new Error('Only Android (.apk) files are allowed.');
+        error.status = 400;
+        error.expose = true;
+        return cb(error, false);
     }
 
     // Allow standard application types browsers associate with APKs/ZIPs
@@ -38,7 +41,10 @@ const fileFilter = (req, file, cb) => {
         mime !== 'application/octet-stream' &&
         mime !== 'application/x-zip-archive' &&
         mime !== 'application/zip') {
-        return cb(new Error('Invalid file type detected.'), false);
+        const error = new Error('Invalid file type detected.');
+        error.status = 400;
+        error.expose = true;
+        return cb(error, false);
     }
 
     cb(null, true);
@@ -46,8 +52,11 @@ const fileFilter = (req, file, cb) => {
 
 export const upload = multer({
     storage: storage,
+    defParamCharset: 'utf8',
     limits: {
-        fileSize: config.MAX_FILE_SIZE // 500 MB max size
+        fileSize: config.MAX_FILE_SIZE, // 500 MB max size
+        files: 1,
+        fields: 0
     },
     fileFilter: fileFilter
 });
