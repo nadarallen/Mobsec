@@ -27,7 +27,10 @@ export const errorHandler = (err, req, res, next) => {
         return res.status(413).json({ error: 'File size too large.' });
     }
 
-    if (err.name === 'MulterError') {
+    if (
+        err.name === 'MulterError' ||
+        ['Unexpected end of form', 'Malformed part header', 'Multipart: Boundary not found'].includes(err.message)
+    ) {
         return res.status(400).json({ error: 'Invalid upload' });
     }
 

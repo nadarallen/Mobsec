@@ -31,11 +31,21 @@ export const uploadAndScan = async (req, res, next) => {
         });
 
         // Enqueue Job for BullMQ Task
-        await scanQueue.add('analyzeAPK', {
-            scanId: scan._id,
-            filePath: filePath,
-            userId: req.user._id
-        });
+        try {
+            await scanQueue.add('analyzeAPK', {
+                scanId: scan._id,
+                filePath: filePath,
+                userId: req.user._id
+            });
+        } catch (queueError) {
+            logger.error(`Failed to enqueue scan ${scan._id}: ${queueError.message}`);
+            await Scan.findByIdAndUpdate(scan._id, {
+                status: 'failed',
+                errorMessage: 'Analysis failed. Please try again.'
+            });
+            cleanupFile(filePath);
+            return res.status(503).json({ error: 'Scan queue is unavailable. Try again later.' });
+        }
 
         logger.info(`Scan job queued successfully for file: ${req.file.originalname}`);
 
@@ -79,7 +89,7 @@ export const getScanStatus = async (req, res, next) => {
 
         // Verify ownership
         if (scan.user.toString() !== req.user._id.toString()) {
-            return res.status(401).json({ error: 'Not authorized' });
+            return res.status(404).json({ error: 'Scan not found' });
         }
 
         // Apply Custom Risk Scoring if completed
@@ -115,7 +125,7 @@ export const downloadReport = async (req, res, next) => {
         }
 
         if (scan.user.toString() !== req.user._id.toString()) {
-            return res.status(401).json({ error: 'Not authorized' });
+            return res.status(404).json({ error: 'Scan not found' });
         }
 
         if (scan.status !== 'completed' || !scan.mobsfReportUrl) {

@@ -33,7 +33,7 @@ if (unsafe.length) {
 }
 
 const envSchema = z.object({
-    NODE_ENV: z.enum(['development', 'production', 'test']).default('development'),
+    NODE_ENV: z.enum(['development', 'production', 'test']).default('production'),
     // frontend/vite.config.js uses the same default
     PORT: z.coerce.number().int().positive().default(3001),
     JWT_SECRET: z.string().trim().min(32, 'JWT_SECRET must be at least 32 characters'),
@@ -47,7 +47,8 @@ const envSchema = z.object({
         .refine((arr) => arr.length > 0, 'CORS_ORIGINS must contain at least one origin')
         .refine((arr) => !arr.includes('*'), 'CORS_ORIGINS must list explicit origins, not *'),
     MAX_FILE_SIZE: z.coerce.number().int().positive().default(500 * 1024 * 1024),
-    UPLOAD_DIR: z.string().trim().min(1).default('uploads/')
+    UPLOAD_DIR: z.string().trim().min(1).default('uploads/'),
+    TRUST_PROXY: z.coerce.number().int().min(0).max(10).default(0)
 });
 
 const parsed = envSchema.safeParse(process.env);

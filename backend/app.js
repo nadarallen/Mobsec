@@ -13,6 +13,10 @@ import scanRoutes from './routes/scanRoutes.js';
 
 const app = express();
 
+if (config.TRUST_PROXY > 0) {
+    app.set('trust proxy', config.TRUST_PROXY);
+}
+
 // Security Middlewares
 app.use(helmet());
 app.use(cors({ origin: config.CORS_ORIGINS }));
@@ -23,9 +27,19 @@ const limiter = rateLimit({
     limit: 100, // limit each IP to 100 requests per windowMs
     standardHeaders: 'draft-7',
     legacyHeaders: false,
+    skip: (req) => req.method === 'GET' && req.path.startsWith('/scans'),
+    message: { error: 'Too many requests from this IP, please try again after 15 minutes' }
+});
+const scanReadLimiter = rateLimit({
+    windowMs: 15 * 60 * 1000,
+    limit: 600,
+    standardHeaders: 'draft-7',
+    legacyHeaders: false,
+    skip: (req) => req.method !== 'GET',
     message: { error: 'Too many requests from this IP, please try again after 15 minutes' }
 });
 app.use('/api', limiter);
+app.use('/api/scans', scanReadLimiter);
 
 // Body parser
 app.use(express.json());

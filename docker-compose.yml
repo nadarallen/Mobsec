@@ -23,7 +23,7 @@ services:
   mongo:
     image: mongo:6
     ports:
-      - "27017:27017"
+      - "127.0.0.1:27017:27017"
     volumes:
       - mongo-data:/data/db
     networks:
@@ -32,7 +32,7 @@ services:
   redis:
     image: redis:7-alpine
     ports:
-      - "6379:6379"
+      - "127.0.0.1:6379:6379"
     volumes:
       - redis-data:/data
     networks:
@@ -41,7 +41,7 @@ services:
   mobsf:
     image: opensecurity/mobile-security-framework-mobsf:latest
     ports:
-      - "8000:8000"
+      - "127.0.0.1:8000:8000"
     environment:
       - MOBSF_API_KEY=${MOBSF_API_KEY:?set MOBSF_API_KEY}
     networks:

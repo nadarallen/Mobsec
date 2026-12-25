@@ -53,7 +53,9 @@ export const fileFilter = (req, file, cb) => {
 export const upload = multer({
     storage: storage,
     limits: {
-        fileSize: config.MAX_FILE_SIZE // 500 MB max size
+        fileSize: config.MAX_FILE_SIZE, // 500 MB max size
+        files: 1,
+        fields: 0
     },
     fileFilter: fileFilter
 });
