@@ -1,8 +1,13 @@
+import path from 'path';
+import fs from 'fs';
+import { config } from '../config/env.js';
 import Scan from '../models/Scan.js';
 import { scanQueue } from '../queues/scanQueue.js';
 import { validateAPKMagicBytes, cleanupFile } from '../utils/fileHelpers.js';
 import { calculateAI_RiskScore } from '../services/mobsfService.js';
 import { logger } from '../utils/logger.js';
+
+export const QUEUE_ENQUEUE_TIMEOUT_MS = 5000;
 
 /**
  * @desc    Upload APK and Enqueue Scan
@@ -19,7 +24,7 @@ export const uploadAndScan = async (req, res, next) => {
     // Strict Magic Byte Validation
     if (!validateAPKMagicBytes(filePath)) {
         cleanupFile(filePath);
-        return res.status(400).json({ error: 'Invalid APK format detected globally. Aborting.' });
+        return res.status(400).json({ error: 'This file is not a valid APK.' });
     }
 
     try {
@@ -31,12 +36,21 @@ export const uploadAndScan = async (req, res, next) => {
         });
 
         // Enqueue Job for BullMQ Task
+        let timeoutId;
         try {
-            await scanQueue.add('analyzeAPK', {
+            const addPromise = scanQueue.add('analyzeAPK', {
                 scanId: scan._id,
                 filePath: filePath,
                 userId: req.user._id
             });
+            addPromise.catch(() => {});
+            const timeoutPromise = new Promise((_, reject) => {
+                timeoutId = setTimeout(
+                    () => reject(new Error('Queue enqueue timed out')),
+                    QUEUE_ENQUEUE_TIMEOUT_MS
+                );
+            });
+            await Promise.race([addPromise, timeoutPromise]);
         } catch (queueError) {
             logger.error(`Failed to enqueue scan ${scan._id}: ${queueError.message}`);
             await Scan.findByIdAndUpdate(scan._id, {
@@ -45,6 +59,8 @@ export const uploadAndScan = async (req, res, next) => {
             });
             cleanupFile(filePath);
             return res.status(503).json({ error: 'Scan queue is unavailable. Try again later.' });
+        } finally {
+            clearTimeout(timeoutId);
         }
 
         logger.info(`Scan job queued successfully for file: ${req.file.originalname}`);
@@ -131,10 +147,6 @@ export const downloadReport = async (req, res, next) => {
         if (scan.status !== 'completed' || !scan.mobsfReportUrl) {
             return res.status(400).json({ error: 'Report is not ready yet.' });
         }
-
-        const { config } = await import('../config/env.js');
-        const path = await import('path');
-        const fs = await import('fs');
 
         const pdfPath = path.resolve(config.UPLOAD_DIR, scan.mobsfReportUrl);
 

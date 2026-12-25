@@ -27,7 +27,9 @@ const limiter = rateLimit({
     limit: 100, // limit each IP to 100 requests per windowMs
     standardHeaders: 'draft-7',
     legacyHeaders: false,
-    skip: (req) => req.method === 'GET' && req.path.startsWith('/scans'),
+    skip: (req) =>
+        req.path === '/health' ||
+        (req.method === 'GET' && (req.path === '/scans' || req.path.startsWith('/scans/'))),
     message: { error: 'Too many requests from this IP, please try again after 15 minutes' }
 });
 const scanReadLimiter = rateLimit({

@@ -52,6 +52,7 @@ export const fileFilter = (req, file, cb) => {
 
 export const upload = multer({
     storage: storage,
+    defParamCharset: 'utf8',
     limits: {
         fileSize: config.MAX_FILE_SIZE, // 500 MB max size
         files: 1,

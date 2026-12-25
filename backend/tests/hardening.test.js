@@ -10,6 +10,7 @@ import User from '../models/User.js';
 import Scan from '../models/Scan.js';
 import { errorHandler } from '../middlewares/errorHandler.js';
 import { scanQueue } from '../queues/scanQueue.js';
+import { QUEUE_ENQUEUE_TIMEOUT_MS } from '../controllers/scanController.js';
 
 let mongoServer;
 let app;
@@ -187,6 +188,57 @@ describe('M4, m1, m4: upload hardening, queue failure, and ownership', () => {
         expect(scan.status).toBe('failed');
         expect(scan.errorMessage).toBe('Analysis failed. Please try again.');
         expect(fs.readdirSync(tempUploadDir)).toEqual([]);
+    });
+
+    it('returns 503, marks scan failed, and cleans file when queue add hangs', async () => {
+        const user = await User.create({
+            username: 'QueueHangUser',
+            email: 'queuehang@example.com',
+            password: 'Password123!'
+        });
+        const token = signToken(user._id);
+        vi.spyOn(scanQueue, 'add').mockReturnValue(new Promise(() => {}));
+
+        // Real timers: the request itself needs them, so this waits the full timeout.
+        const started = Date.now();
+        const res = await request(app)
+            .post('/api/scans/upload')
+            .set('Authorization', `Bearer ${token}`)
+            .attach('file', Buffer.from('PK\x03\x04dummy'), {
+                filename: 'app.apk',
+                contentType: 'application/vnd.android.package-archive'
+            });
+
+        expect(Date.now() - started).toBeGreaterThanOrEqual(QUEUE_ENQUEUE_TIMEOUT_MS - 50);
+        expect(res.status).toBe(503);
+        expect(res.body).toEqual({ error: 'Scan queue is unavailable. Try again later.' });
+
+        const scan = await Scan.findOne({ user: user._id });
+        expect(scan.status).toBe('failed');
+        expect(scan.errorMessage).toBe('Analysis failed. Please try again.');
+        expect(fs.readdirSync(tempUploadDir)).toEqual([]);
+    });
+
+    it('preserves UTF-8 non-ASCII characters in uploaded fileName', async () => {
+        const user = await User.create({
+            username: 'Utf8User',
+            email: 'utf8@example.com',
+            password: 'Password123!'
+        });
+        const token = signToken(user._id);
+        vi.spyOn(scanQueue, 'add').mockResolvedValue({ id: 'job-utf8' });
+
+        const res = await request(app)
+            .post('/api/scans/upload')
+            .set('Authorization', `Bearer ${token}`)
+            .attach('file', Buffer.from('PK\x03\x04dummy'), {
+                filename: 'análisis-アプリ.apk',
+                contentType: 'application/vnd.android.package-archive'
+            });
+
+        expect(res.status).toBe(202);
+        const scan = await Scan.findById(res.body.scanId);
+        expect(scan.fileName).toBe('análisis-アプリ.apk');
     });
 
     it('returns 404 Scan not found when another user requests status or download', async () => {

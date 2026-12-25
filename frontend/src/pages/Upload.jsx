@@ -15,7 +15,9 @@ export default function Upload() {
 
     const handleDragOver = (e) => {
         e.preventDefault();
-        setDragging(true);
+        if (!uploading) {
+            setDragging(true);
+        }
     };
 
     const handleDragLeave = (e) => {
@@ -45,6 +47,7 @@ export default function Upload() {
     const handleDrop = (e) => {
         e.preventDefault();
         setDragging(false);
+        if (uploading) return;
         const droppedFile = e.dataTransfer.files[0];
 
         if (validateFile(droppedFile)) {
@@ -103,7 +106,12 @@ export default function Upload() {
                 <p className="text-gray-400 text-sm sm:text-base">Upload an Android APK. MobSF scans it in the background and the result appears on the dashboard.</p>
             </div>
 
-            <div className="glass-card relative overflow-hidden">
+            <div
+                className="glass-card relative overflow-hidden"
+                onDragOver={handleDragOver}
+                onDragLeave={handleDragLeave}
+                onDrop={handleDrop}
+            >
                 <input
                     id="apk-file-input"
                     type="file"
@@ -117,14 +125,11 @@ export default function Upload() {
                 <button
                     type="button"
                     onClick={() => !uploading && fileInputRef.current?.click()}
-                    onDragOver={handleDragOver}
-                    onDragLeave={handleDragLeave}
-                    onDrop={handleDrop}
                     disabled={uploading}
                     className={`w-full border-2 border-dashed rounded-xl p-8 sm:p-12 text-center transition-all cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-500 ${dragging
                         ? 'border-brand-500 bg-brand-500/10'
                         : 'border-gray-700 bg-gray-800/20 hover:border-gray-500 hover:bg-gray-800/40'
-                        } ${uploading ? 'pointer-events-none opacity-50' : ''}`}
+                        } ${uploading ? 'opacity-50 cursor-not-allowed' : ''}`}
                 >
                     <UploadCloud className={`mx-auto h-16 w-16 mb-4 ${dragging ? 'text-brand-400 animate-bounce' : 'text-gray-500'}`} />
                     <span className="block text-xl font-medium text-white mb-2">Drag & Drop your APK here</span>

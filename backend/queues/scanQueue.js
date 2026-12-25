@@ -25,6 +25,11 @@ const scanWorker = new Worker('scanQueue', async job => {
     const { scanId, filePath } = job.data;
 
     try {
+        const existingScan = await Scan.findById(scanId);
+        if (!existingScan || existingScan.status === 'failed') {
+            return;
+        }
+
         await Scan.findByIdAndUpdate(scanId, { status: 'uploading' });
 
         // Pass to MobSF Service

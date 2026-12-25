@@ -4,8 +4,8 @@ _Owner: coordinator. Read this first in every session. Detail goes in linked fil
 
 ## Handoff
 - **Goal right now:** Land PR #3 (`t3/mobsec-m0-m1-on-main`).
-- **Last verified state:** 2026-12-25, PR #3 branch `t3/mobsec-m0-m1-on-main`. Review `docs/progress/reviews/pr3.md` rejected `593c934`; fixes built.
-- **Next action:** Independent re-review, then Allen's OK to push.
+- **Last verified state:** 2026-12-25. Re-review `docs/progress/reviews/pr3-rereview.md` approved `0f5e799` with minor fixes; its N1 to N6 are fixed. Backend 20 node:test + 82 vitest pass; frontend lint and build pass. The GitHub Actions run is untested.
+- **Next action:** Allen's OK to push, then confirm CI. Follow-up: upgrade react-router-dom to 7.x.
 - **Blockers:** none. Open: set a fresh MobSF key and JWT secret wherever the old placeholders were used, and delete users made by the old seed.
 
 ## Board

@@ -37,6 +37,8 @@ export default function Dashboard() {
     const [loading, setLoading] = useState(true);
     const [fetchError, setFetchError] = useState(null);
     const [downloadError, setDownloadError] = useState(null);
+    const [statusAnnouncement, setStatusAnnouncement] = useState('');
+    const prevStatusesRef = useRef(new Map());
     const retryDelayRef = useRef(5000);
     const timeoutIdRef = useRef(null);
     const mountedRef = useRef(true);
@@ -51,6 +53,24 @@ export default function Dashboard() {
             setScans(res.data);
             setFetchError(null);
             retryDelayRef.current = 5000;
+
+            const nextStatuses = new Map();
+            const announcements = [];
+            for (const scan of res.data) {
+                nextStatuses.set(scan._id, scan.status);
+                const prevStatus = prevStatusesRef.current.get(scan._id);
+                if (prevStatus !== undefined && prevStatus !== scan.status) {
+                    if (scan.status === 'completed') {
+                        announcements.push(`Scan for ${scan.fileName} completed.`);
+                    } else if (scan.status === 'failed') {
+                        announcements.push(`Scan for ${scan.fileName} failed.`);
+                    }
+                }
+            }
+            prevStatusesRef.current = nextStatuses;
+            if (announcements.length > 0) {
+                setStatusAnnouncement(announcements.join(' '));
+            }
 
             const hasActiveScans = res.data.some(
                 (s) => s.status === 'pending' || s.status === 'uploading' || s.status === 'scanning'
@@ -106,8 +126,22 @@ export default function Dashboard() {
             document.body.appendChild(link);
             link.click();
             link.parentNode.removeChild(link);
+            window.URL.revokeObjectURL(url);
         } catch (error) {
-            setDownloadError(error.response?.data?.error || 'Report not ready or failed to download.');
+            let message = 'Report not ready or failed to download.';
+            const data = error.response?.data;
+            if (data instanceof Blob) {
+                try {
+                    const text = await data.text();
+                    const parsed = JSON.parse(text);
+                    if (parsed?.error) message = parsed.error;
+                } catch {
+                    // Keep fallback message
+                }
+            } else if (data?.error) {
+                message = data.error;
+            }
+            setDownloadError(message);
         }
     };
 
@@ -183,6 +217,9 @@ export default function Dashboard() {
 
     return (
         <div className="space-y-8 animate-in fade-in zoom-in duration-500">
+            <div className="sr-only" aria-live="polite">
+                {statusAnnouncement}
+            </div>
 
             {/* Header section */}
             <div className="flex justify-between items-center">
@@ -240,7 +277,11 @@ export default function Dashboard() {
             <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
                 <div className="glass-card h-96 flex flex-col">
                     <h3 className="text-lg font-medium text-white mb-4">Findings by severity</h3>
-                    <div className="flex-1 min-h-0">
+                    <div
+                        className="flex-1 min-h-0"
+                        role="img"
+                        aria-label={`Findings by severity: ${severityData.map((d) => `${d.name} ${d.value}`).join(', ')}`}
+                    >
                         {hasSeverityData ? (
                             <ResponsiveContainer width="100%" height="100%">
                                 <PieChart>
@@ -276,7 +317,13 @@ export default function Dashboard() {
 
                 <div className="glass-card h-96 flex flex-col">
                     <h3 className="text-lg font-medium text-white mb-4">OWASP Mobile Top 10</h3>
-                    <div className="flex-1 min-h-0">
+                    <div
+                        className="flex-1 min-h-0"
+                        role="img"
+                        aria-label={owaspData.length > 0
+                            ? `OWASP Mobile Top 10: ${owaspData.map((d) => `${d.name} ${d.count}`).join(', ')}`
+                            : 'OWASP Mobile Top 10: no findings'}
+                    >
                         {owaspData.length > 0 ? (
                             <ResponsiveContainer width="100%" height="100%">
                                 <BarChart data={owaspData} layout="vertical" margin={{ top: 5, right: 20, left: 10, bottom: 5 }}>
@@ -362,6 +409,7 @@ export default function Dashboard() {
                                                 type="button"
                                                 onClick={() => handleDownload(scan._id, scan.fileName)}
                                                 disabled={scan.status !== 'completed'}
+                                                aria-label={`Download PDF report for ${scan.fileName}`}
                                                 className={`text-sm font-medium transition-colors ${scan.status === 'completed' ? 'text-brand-400 hover:text-brand-300' : 'text-gray-600 cursor-not-allowed'}`}
                                             >
                                                 Download PDF

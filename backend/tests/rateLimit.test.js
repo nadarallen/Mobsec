@@ -21,3 +21,16 @@ describe('Auth rate limiter', () => {
         expect(limited.body.error).toMatch(/too many/i);
     });
 });
+
+describe('General API rate limiter', () => {
+    it('counts GET /api/scansZZ toward the general /api limit', async () => {
+        expect((await request(app).get('/api/scansZZ')).status).toBe(404);
+        for (let i = 0; i < 99; i++) {
+            await request(app).get('/api/scansZZ');
+        }
+
+        const limited = await request(app).get('/api/scansZZ');
+        expect(limited.status).toBe(429);
+        expect(limited.body.error).toMatch(/too many/i);
+    });
+});

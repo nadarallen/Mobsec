@@ -67,14 +67,16 @@ export const buildReportSummary = (rawData) => {
             ? manifestFindings.filter((item) => item && item.severity === 'warning').length
             : 0;
 
-    const permissionsObj = isPlainObject(data.permissions) ? data.permissions : {};
-    const allDangerousPerms = Object.keys(permissionsObj)
-        .map((key) => ({ key, val: permissionsObj[key] }))
-        .filter(({ val }) => val && typeof val.status === 'string' && ['dangerous', 'high'].includes(val.status.toLowerCase()))
-        .map(({ key, val }) => ({
-            name: key.split('.').pop() || key,
-            description: String(val.description || val.info || '')
-        }));
+    const permissionsObj = isPlainObject(data.permissions) ? data.permissions : null;
+    const allDangerousPerms = permissionsObj
+        ? Object.keys(permissionsObj)
+            .map((key) => ({ key, val: permissionsObj[key] }))
+            .filter(({ val }) => val && typeof val.status === 'string' && ['dangerous', 'high'].includes(val.status.toLowerCase()))
+            .map(({ key, val }) => ({
+                name: key.split('.').pop() || key,
+                description: String(val.description || val.info || '')
+            }))
+        : [];
 
     const codeFindingsObj = isPlainObject(data.code_analysis) && isPlainObject(data.code_analysis.findings)
         ? data.code_analysis.findings
@@ -95,11 +97,11 @@ export const buildReportSummary = (rawData) => {
     }
 
     const secretsArr = Array.isArray(data.secrets) ? data.secrets : null;
-    const secretsCount = secretsArr ? secretsArr.length : 0;
+    const secretsCount = secretsArr ? secretsArr.length : null;
 
     const trackersCount = isPlainObject(data.trackers) && typeof data.trackers.detected_trackers === 'number'
         ? data.trackers.detected_trackers
-        : 0;
+        : null;
 
     const certAnalysis = isPlainObject(data.certificate_analysis) ? data.certificate_analysis : null;
     const signature = extractSignatureSummary(certAnalysis?.certificate_info);
@@ -165,13 +167,18 @@ export const buildReportSummary = (rawData) => {
         { label: 'No high-severity code findings reported', status: codeStatus }
     ];
 
+    const highTotal = !appsecHigh && !manifestFindings ? null : highIssues.length;
+    const dangerousTotal = permissionsObj ? allDangerousPerms.length : null;
+    const codeFindingsTotal = codeFindingsObj ? codeFindings.length : null;
+
     return {
         highIssues: highIssues.slice(0, 5),
-        highTotal: highIssues.length,
+        highTotal,
         warningTotal,
         dangerousPermissions: allDangerousPerms.slice(0, 5),
-        dangerousTotal: allDangerousPerms.length,
+        dangerousTotal,
         codeFindings,
+        codeFindingsTotal,
         secretsCount,
         trackersCount,
         signature,
@@ -247,7 +254,7 @@ export const generateExecutivePDF = (scanReport, riskProfile, outputPath) => {
             doc.moveDown(0.7);
 
             doc.fillColor('#334155').fontSize(10.5).font('Helvetica');
-            doc.text(`• Embedded Trackers Detected: ${summary.trackersCount}`);
+            doc.text(`• Embedded Trackers Detected: ${summary.trackersCount === null ? 'Not available' : summary.trackersCount}`);
             doc.moveDown(0.3);
             doc.text(`• Signature: ${summary.signature}`);
             doc.moveDown(1);
@@ -269,6 +276,8 @@ export const generateExecutivePDF = (scanReport, riskProfile, outputPath) => {
                 if (summary.highTotal > summary.highIssues.length) {
                     doc.font('Helvetica-Oblique').text(`and ${summary.highTotal - summary.highIssues.length} more in MobSF`);
                 }
+            } else if (summary.highTotal === null) {
+                doc.text('Not included in the MobSF report.');
             } else {
                 doc.text('No high-severity issues reported by MobSF.');
             }
@@ -289,6 +298,8 @@ export const generateExecutivePDF = (scanReport, riskProfile, outputPath) => {
                 if (summary.dangerousTotal > summary.dangerousPermissions.length) {
                     doc.font('Helvetica-Oblique').text(`and ${summary.dangerousTotal - summary.dangerousPermissions.length} more in MobSF`);
                 }
+            } else if (summary.dangerousTotal === null) {
+                doc.text('Not included in the MobSF report.');
             } else {
                 doc.text('No dangerous permissions were requested by this application.');
             }
@@ -313,6 +324,8 @@ export const generateExecutivePDF = (scanReport, riskProfile, outputPath) => {
                 if (summary.codeFindings.length > topCodeFindings.length) {
                     doc.font('Helvetica-Oblique').text(`and ${summary.codeFindings.length - topCodeFindings.length} more in MobSF`);
                 }
+            } else if (summary.codeFindingsTotal === null) {
+                doc.text('Not included in the MobSF report.');
             } else {
                 doc.text('No high-severity source code vulnerabilities reported by MobSF.');
             }
@@ -325,8 +338,10 @@ export const generateExecutivePDF = (scanReport, riskProfile, outputPath) => {
             doc.moveDown(0.2);
             doc.fillColor('#334155').fontSize(9.5).font('Helvetica');
 
-            if (summary.secretsCount > 0) {
+            if (summary.secretsCount !== null && summary.secretsCount > 0) {
                 doc.text(`${summary.secretsCount} possible secrets found in the code. See MobSF for details.`, { width: 495 });
+            } else if (summary.secretsCount === null) {
+                doc.text('Not included in the MobSF report.');
             } else {
                 doc.text('No possible secrets reported by MobSF.');
             }

@@ -98,6 +98,28 @@ describe('buildReportSummary', () => {
         expect(summary.highIssues).toEqual([]);
         expect(summary.signature).toBe('Not available');
     });
+
+    it('uses null counts for missing sections and 0 for empty present sections', () => {
+        const missing = buildReportSummary({});
+        expect(missing.trackersCount).toBeNull();
+        expect(missing.dangerousTotal).toBeNull();
+        expect(missing.highTotal).toBeNull();
+        expect(missing.codeFindingsTotal).toBeNull();
+        expect(missing.secretsCount).toBeNull();
+
+        const emptyPresent = buildReportSummary({
+            appsec: { high: [] },
+            permissions: {},
+            code_analysis: { findings: {} },
+            secrets: [],
+            trackers: { detected_trackers: 0 }
+        });
+        expect(emptyPresent.trackersCount).toBe(0);
+        expect(emptyPresent.dangerousTotal).toBe(0);
+        expect(emptyPresent.highTotal).toBe(0);
+        expect(emptyPresent.codeFindingsTotal).toBe(0);
+        expect(emptyPresent.secretsCount).toBe(0);
+    });
 });
 
 describe('generateExecutivePDF', () => {
