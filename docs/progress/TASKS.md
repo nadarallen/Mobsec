@@ -3,10 +3,9 @@
 _Owner: coordinator. Read this first in every session. Detail goes in linked files; keep this one short._
 
 ## Handoff
-- **Goal right now:** Harden the prototype (`docs/plans/IMPLEMENTATION_PLAN.md`).
-- **Last verified state:** 2026-12-22, main rebased onto origin/main. Secrets fail closed, API port aligned. QA review fixes applied (`docs/progress/reviews/secrets-hardening.md`). `cd backend && npm test` 20/20; frontend build passes; not pushed.
-- **Next action:** Review unmerged `t3/mobsec-M0` and `t3/mobsec-M1`, which now overlap main (below).
-- **Merge notes:** M1: `env.js` (zod version; it defaults PORT to 3000, keep 3001), auth files, `server.js`, `package.json` test script (vitest ignores `*-test.js`: port these tests or keep both), `.env.example`. M0: take its deletion of the debug scripts; in `seed.js` keep main's version (`config.MONGO_URI`, message-only error log). M1's `vitest.config.js` line 11 trips gitleaks.
+- **Goal right now:** Land PR #3 (`t3/mobsec-m0-m1-on-main`).
+- **Last verified state:** 2026-12-25, PR #3 branch `t3/mobsec-m0-m1-on-main`. Review `docs/progress/reviews/pr3.md` rejected `593c934`; fixes built.
+- **Next action:** Independent re-review, then Allen's OK to push.
 - **Blockers:** none. Open: set a fresh MobSF key and JWT secret wherever the old placeholders were used, and delete users made by the old seed.
 
 ## Board

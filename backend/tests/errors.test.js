@@ -83,7 +83,7 @@ describe('scan status', () => {
         expect(res.statusCode).toBe(200);
         expect(res.body.riskAssessment).toEqual({
             category: 'High Risk',
-            msg: 'App is critically vulnerable. Do not deploy.'
+            msg: 'MobSF gave this app a low score. Fix the high-severity findings before release.'
         });
         expect(next).not.toHaveBeenCalled();
     });

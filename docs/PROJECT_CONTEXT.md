@@ -4,7 +4,7 @@ The concise, always-current knowledge base for agents. **Keep it ≤ 80 lines.**
 exploring code; update it in the same change that alters what it describes. Details belong in
 `docs/ARCHITECTURE.md`, `docs/API_CONTRACTS.md` and `docs/decisions/`; link, don't copy.
 
-_Last reviewed: 2026-12-22_
+_Last reviewed: 2026-12-25_
 
 ## Purpose
 Web dashboard that scans Android APKs with MobSF and shows a score, findings and a PDF summary.
@@ -15,7 +15,9 @@ Web dashboard that scans Android APKs with MobSF and shows a score, findings and
 - BullMQ worker on Redis (`backend/queues/scanQueue.js`, inside the API process) calls MobSF.
 
 ## Stack and key dependencies
-_Language/runtime versions, frameworks, and every dependency that shapes the design (why it's here)._
+- Node.js 22.24 (`.nvmrc`), Express, Mongoose (MongoDB), BullMQ + ioredis (Redis), Zod (`backend/config/env.js`), PDFKit, Winston, Helmet, `express-rate-limit`.
+- React 18, Vite, Tailwind CSS, Recharts (`frontend/src`).
+- MobSF `v4.7.1` in `docker-compose.yml` (ports bound to `127.0.0.1`); score is `appsec.security_score`, code findings are in `code_analysis.findings`.
 
 ## Conventions
 - Settings come from `backend/config/env.js`; secrets have no fallback, and the old public
@@ -30,7 +32,7 @@ _Language/runtime versions, frameworks, and every dependency that shapes the des
 - All checks: `~/Projects/.workspace/quality/quality.sh .`
 
 ## Important decisions
-_One line per accepted ADR: `NNNN — decision — why`._
+None recorded as ADRs yet.
 
 ## Known pitfalls
 - Every `docker compose` command needs `--env-file backend/.env` (or an exported `MOBSF_API_KEY`).

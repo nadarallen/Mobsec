@@ -26,19 +26,28 @@ export default function Navbar() {
                     </div>
 
                     {user ? (
-                        <div className="flex items-center gap-6">
-                            <Link to="/dashboard" className="flex items-center gap-2 text-gray-300 hover:text-white transition-colors">
+                        <div className="flex items-center gap-1 sm:gap-6">
+                            <Link
+                                to="/dashboard"
+                                aria-label="Dashboard"
+                                className="flex items-center justify-center sm:justify-start gap-2 min-w-[44px] min-h-[44px] sm:min-w-0 sm:min-h-0 text-gray-300 hover:text-white transition-colors"
+                            >
                                 <LayoutDashboard className="h-5 w-5" />
                                 <span className="hidden sm:block">Dashboard</span>
                             </Link>
-                            <Link to="/scan" className="flex items-center gap-2 px-4 py-2 bg-brand-600 hover:bg-brand-500 text-white rounded-lg font-medium transition-all shadow-lg shadow-brand-500/30">
-                                <UploadCloud className="h-5 w-5" />
-                                <span>New Scan</span>
+                            <Link
+                                to="/scan"
+                                aria-label="New scan"
+                                className="flex items-center justify-center gap-2 min-w-[44px] min-h-[44px] sm:min-w-0 sm:min-h-0 px-2.5 py-2 sm:px-4 bg-brand-600 hover:bg-brand-500 text-white rounded-lg font-medium text-sm sm:text-base transition-all shadow-lg shadow-brand-500/30 whitespace-nowrap"
+                            >
+                                <UploadCloud className="h-5 w-5 shrink-0" />
+                                <span className="hidden sm:inline">New scan</span>
                             </Link>
-                            <div className="h-6 w-px bg-gray-700 mx-2"></div>
+                            <div className="hidden sm:block h-6 w-px bg-gray-700 mx-1 sm:mx-2"></div>
                             <button
                                 onClick={handleLogout}
-                                className="flex items-center gap-2 text-gray-400 hover:text-danger-500 transition-colors"
+                                aria-label="Sign out"
+                                className="flex items-center justify-center gap-2 min-w-[44px] min-h-[44px] sm:min-w-0 sm:min-h-0 text-gray-400 hover:text-danger-500 transition-colors p-1"
                             >
                                 <LogOut className="h-5 w-5" />
                             </button>
@@ -46,7 +55,7 @@ export default function Navbar() {
                     ) : (
                         <div className="flex gap-4">
                             <Link to="/login" className="text-gray-300 hover:text-white px-3 py-2 font-medium transition-colors">
-                                Log in
+                                Sign in
                             </Link>
                         </div>
                     )}

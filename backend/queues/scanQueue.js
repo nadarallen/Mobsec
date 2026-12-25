@@ -44,6 +44,8 @@ const scanWorker = new Worker('scanQueue', async job => {
             securityScore: mobsfResult.securityScore,
             criticalVulnerabilities: mobsfResult.criticalVulnerabilities,
             exposedSecrets: mobsfResult.exposedSecrets,
+            severityCounts: mobsfResult.severityCounts,
+            owaspCounts: mobsfResult.owaspCounts,
             mobsfReportUrl: pdfFileName
         });
 
