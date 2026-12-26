@@ -1,5 +1,5 @@
 import { useState, useContext, useEffect } from 'react';
-import { useNavigate } from 'react-router-dom';
+import { useNavigate } from 'react-router';
 import { AuthContext } from '../context/AuthContext';
 import { SESSION_EXPIRED_KEY } from '../api';
 import { Lock, Mail, ShieldAlert } from 'lucide-react';

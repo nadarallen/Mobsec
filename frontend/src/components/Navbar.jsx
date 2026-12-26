@@ -1,5 +1,5 @@
 import { useContext } from 'react';
-import { Link, useNavigate } from 'react-router-dom';
+import { Link, useNavigate } from 'react-router';
 import { Shield, UploadCloud, LogOut, LayoutDashboard } from 'lucide-react';
 import { AuthContext } from '../context/AuthContext';
 

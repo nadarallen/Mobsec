@@ -1,6 +1,6 @@
 import { useState, useRef } from 'react';
 import api from '../api';
-import { useNavigate } from 'react-router-dom';
+import { useNavigate } from 'react-router';
 import { UploadCloud, FileType2, X, AlertOctagon } from 'lucide-react';
 
 export default function Upload() {
