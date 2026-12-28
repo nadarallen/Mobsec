@@ -19,6 +19,31 @@ let tempUploadDir;
 const signToken = (userId) =>
     jwt.sign({ id: userId }, process.env.JWT_SECRET, { algorithm: 'HS256', expiresIn: '1h' });
 
+const buildMinimalApk = () => {
+    const nameBuf = Buffer.from('AndroidManifest.xml', 'utf8');
+    const localHeader = Buffer.alloc(30 + nameBuf.length);
+    localHeader.writeUInt32LE(0x04034b50, 0);
+    localHeader.writeUInt16LE(20, 4);
+    localHeader.writeUInt16LE(nameBuf.length, 26);
+    nameBuf.copy(localHeader, 30);
+
+    const centralHeader = Buffer.alloc(46 + nameBuf.length);
+    centralHeader.writeUInt32LE(0x02014b50, 0);
+    centralHeader.writeUInt16LE(20, 4);
+    centralHeader.writeUInt16LE(20, 6);
+    centralHeader.writeUInt16LE(nameBuf.length, 28);
+    nameBuf.copy(centralHeader, 46);
+
+    const eocd = Buffer.alloc(22);
+    eocd.writeUInt32LE(0x06054b50, 0);
+    eocd.writeUInt16LE(1, 8);
+    eocd.writeUInt16LE(1, 10);
+    eocd.writeUInt32LE(centralHeader.length, 12);
+    eocd.writeUInt32LE(localHeader.length, 16);
+
+    return Buffer.concat([localHeader, centralHeader, eocd]);
+};
+
 beforeAll(async () => {
     mongoServer = await MongoMemoryServer.create();
     await mongoose.connect(mongoServer.getUri());
@@ -156,7 +181,7 @@ describe('M4, m1, m4: upload hardening, queue failure, and ownership', () => {
             .post('/api/scans/upload')
             .set('Authorization', `Bearer ${token}`)
             .field('extra', 'not-allowed')
-            .attach('file', Buffer.from('PK\x03\x04dummy'), {
+            .attach('file', buildMinimalApk(), {
                 filename: 'app.apk',
                 contentType: 'application/vnd.android.package-archive'
             });
@@ -176,7 +201,7 @@ describe('M4, m1, m4: upload hardening, queue failure, and ownership', () => {
         const res = await request(app)
             .post('/api/scans/upload')
             .set('Authorization', `Bearer ${token}`)
-            .attach('file', Buffer.from('PK\x03\x04dummy'), {
+            .attach('file', buildMinimalApk(), {
                 filename: 'app.apk',
                 contentType: 'application/vnd.android.package-archive'
             });
@@ -204,7 +229,7 @@ describe('M4, m1, m4: upload hardening, queue failure, and ownership', () => {
         const res = await request(app)
             .post('/api/scans/upload')
             .set('Authorization', `Bearer ${token}`)
-            .attach('file', Buffer.from('PK\x03\x04dummy'), {
+            .attach('file', buildMinimalApk(), {
                 filename: 'app.apk',
                 contentType: 'application/vnd.android.package-archive'
             });
@@ -231,7 +256,7 @@ describe('M4, m1, m4: upload hardening, queue failure, and ownership', () => {
         const res = await request(app)
             .post('/api/scans/upload')
             .set('Authorization', `Bearer ${token}`)
-            .attach('file', Buffer.from('PK\x03\x04dummy'), {
+            .attach('file', buildMinimalApk(), {
                 filename: 'análisis-アプリ.apk',
                 contentType: 'application/vnd.android.package-archive'
             });

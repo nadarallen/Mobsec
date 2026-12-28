@@ -54,7 +54,7 @@ export const upload = multer({
     storage: storage,
     defParamCharset: 'utf8',
     limits: {
-        fileSize: config.MAX_FILE_SIZE, // 500 MB max size
+        fileSize: config.MAX_FILE_SIZE, // 150 MB max size
         files: 1,
         fields: 0
     },

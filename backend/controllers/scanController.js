@@ -1,9 +1,12 @@
-import path from 'path';
-import fs from 'fs';
 import { config } from '../config/env.js';
 import Scan from '../models/Scan.js';
 import { scanQueue } from '../queues/scanQueue.js';
-import { validateAPKMagicBytes, cleanupFile } from '../utils/fileHelpers.js';
+import {
+    validateAPK,
+    cleanupFile,
+    resolveSafeUploadPath,
+    sanitizeDownloadFilename
+} from '../utils/fileHelpers.js';
 import { calculateAI_RiskScore } from '../services/mobsfService.js';
 import { logger } from '../utils/logger.js';
 
@@ -21,9 +24,9 @@ export const uploadAndScan = async (req, res, next) => {
 
     const filePath = req.file.path;
 
-    // Strict Magic Byte Validation
-    if (!validateAPKMagicBytes(filePath)) {
-        cleanupFile(filePath);
+    // Strict APK Validation (magic bytes + root AndroidManifest.xml)
+    if (!(await validateAPK(filePath))) {
+        await cleanupFile(filePath);
         return res.status(400).json({ error: 'This file is not a valid APK.' });
     }
 
@@ -43,7 +46,7 @@ export const uploadAndScan = async (req, res, next) => {
                 filePath: filePath,
                 userId: req.user._id
             });
-            addPromise.catch(() => {});
+            Promise.resolve(addPromise).catch(() => {});
             const timeoutPromise = new Promise((_, reject) => {
                 timeoutId = setTimeout(
                     () => reject(new Error('Queue enqueue timed out')),
@@ -97,14 +100,9 @@ export const getUserScans = async (req, res, next) => {
  */
 export const getScanStatus = async (req, res, next) => {
     try {
-        const scan = await Scan.findById(req.params.id);
+        const scan = await Scan.findOne({ _id: req.params.id, user: req.user._id });
 
         if (!scan) {
-            return res.status(404).json({ error: 'Scan not found' });
-        }
-
-        // Verify ownership
-        if (scan.user.toString() !== req.user._id.toString()) {
             return res.status(404).json({ error: 'Scan not found' });
         }
 
@@ -134,13 +132,9 @@ export const getScanStatus = async (req, res, next) => {
  */
 export const downloadReport = async (req, res, next) => {
     try {
-        const scan = await Scan.findById(req.params.id);
+        const scan = await Scan.findOne({ _id: req.params.id, user: req.user._id });
 
         if (!scan) {
-            return res.status(404).json({ error: 'Scan not found' });
-        }
-
-        if (scan.user.toString() !== req.user._id.toString()) {
             return res.status(404).json({ error: 'Scan not found' });
         }
 
@@ -148,13 +142,14 @@ export const downloadReport = async (req, res, next) => {
             return res.status(400).json({ error: 'Report is not ready yet.' });
         }
 
-        const pdfPath = path.resolve(config.UPLOAD_DIR, scan.mobsfReportUrl);
+        const pdfPath = await resolveSafeUploadPath(config.UPLOAD_DIR, scan.mobsfReportUrl);
 
-        if (!fs.existsSync(pdfPath)) {
+        if (!pdfPath) {
             return res.status(404).json({ error: 'PDF file not found on server.' });
         }
 
-        res.download(pdfPath, `SecurityReport_${scan.fileName}.pdf`);
+        const safeName = sanitizeDownloadFilename(scan.fileName);
+        res.download(pdfPath, `SecurityReport_${safeName}.pdf`);
     } catch (error) {
         next(error);
     }

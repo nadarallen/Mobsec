@@ -8,6 +8,14 @@ const router = express.Router();
 // Apply auth middleware to all scan routes
 router.use(protect);
 
+// Validate :id as 24-hex ObjectId before any database call
+router.param('id', (req, res, next, id) => {
+    if (!/^[a-fA-F0-9]{24}$/.test(id)) {
+        return res.status(400).json({ error: 'Invalid identifier' });
+    }
+    next();
+});
+
 // Upload and enqueue
 router.post('/upload', upload.single('file'), uploadAndScan);
 

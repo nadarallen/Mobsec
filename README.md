@@ -103,7 +103,7 @@ default 3001.
 | `PORT` | no | `3001` |
 | `MOBSF_URL` | no | `http://localhost:8000` |
 | `UPLOAD_DIR` | no | `uploads/` |
-| `MAX_FILE_SIZE` | no | `524288000` (500 MB) |
+| `MAX_FILE_SIZE` | no | `157286400` (150 MB) |
 | `TRUST_PROXY` | no | `0` (number of proxy hops) |
 | `NODE_ENV` | no | `production` (template sets `development`) |
 

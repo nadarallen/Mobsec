@@ -35,9 +35,9 @@ export default function Upload() {
             return false;
         }
 
-        // 2. Size Validation (Max 500MB)
-        if (selectedFile.size > 500 * 1024 * 1024) {
-            setError("File size exceeds the 500MB threshold.");
+        // 2. Size Validation (Max 150MB)
+        if (selectedFile.size > 150 * 1024 * 1024) {
+            setError("File size exceeds the 150MB threshold.");
             return false;
         }
 
@@ -133,7 +133,7 @@ export default function Upload() {
                 >
                     <UploadCloud className={`mx-auto h-16 w-16 mb-4 ${dragging ? 'text-brand-400 animate-bounce' : 'text-gray-500'}`} />
                     <span className="block text-xl font-medium text-white mb-2">Drag & Drop your APK here</span>
-                    <span className="block text-sm text-gray-500">or click to browse local files (Max 500MB)</span>
+                    <span className="block text-sm text-gray-500">or click to browse local files (Max 150MB)</span>
                 </button>
 
                 {/* Error Handling (always visible even when no file is selected) */}

@@ -70,7 +70,7 @@ describe('scan status', () => {
             securityScore: 0,
             toObject: () => ({ status: 'completed', securityScore: 0 })
         };
-        vi.spyOn(Scan, 'findById').mockResolvedValue(scan);
+        vi.spyOn(Scan, 'findOne').mockResolvedValue(scan);
         const res = makeRes();
         const next = vi.fn();
 
