@@ -56,9 +56,9 @@ Owned: backend/middlewares/uploadMiddleware.js, backend/controllers/scanControll
 
 ### M3 — Containers and infra (AG, high) — after M2 merged
 Owned: docker-compose.yml, backend/Dockerfile, backend/.dockerignore, frontend/Dockerfile, frontend/nginx.conf, frontend/.dockerignore, .env.example
-- [ ] Multi-stage, non-root images; npm ci --omit=dev; healthchecks.
-- [ ] compose: api, worker, frontend (nginx serving the build and proxying /api), mongo and redis with auth, MobSF pinned to a version tag; only the frontend port published (F8).
-- [ ] All secrets from .env (no `:-default` secrets). `docker compose config` must pass.
+- [x] Multi-stage, non-root images; npm ci --omit=dev; healthchecks.
+- [x] compose: api, worker, frontend (nginx serving the build and proxying /api), mongo and redis with auth, MobSF pinned to a version tag; only the frontend port published (F8).
+- [x] All secrets from .env (no `:-default` secrets). `docker compose config` must pass.
 
 ### M4 — Frontend auth and dependency refresh (CP) — after M1 merged
 Owned: frontend/**, backend/package.json + lock (version bumps only)

@@ -1,56 +1,165 @@
+x-logging: &default-logging
+  driver: json-file
+  options:
+    max-size: "10m"
+    max-file: "3"
+
 services:
-  #  backend:
-  #    build: ./backend
-  #    ports:
-  #      - "3001:3001"
-  #    environment:
-  #      - PORT=3001
-  #      - MONGO_URI=mongodb://mongo:27017/mobsfDB
-  #      - REDIS_URL=redis://redis:6379
-  #      - MOBSF_URL=http://mobsf:8000
-  #      - MOBSF_API_KEY=${MOBSF_API_KEY:?set MOBSF_API_KEY}
-  #      - JWT_SECRET=${JWT_SECRET:?set JWT_SECRET}
-  #      - CORS_ORIGINS=http://localhost:5173
-  #    depends_on:
-  #      - mongo
-  #      - redis
-  #      - mobsf
-  #    networks:
-  #      - mobsf-net
-  #    volumes:
-  #      - ./backend/uploads:/usr/src/app/uploads
+  api:
+    build: ./backend
+    init: true
+    environment:
+      NODE_ENV: production
+      PORT: 3001
+      MONGO_URI: mongodb://${MONGO_INITDB_ROOT_USERNAME:-mobsec}:${MONGO_INITDB_ROOT_PASSWORD:?set MONGO_INITDB_ROOT_PASSWORD}@mongo:27017/mobsfDB?authSource=admin
+      REDIS_URL: redis://:${REDIS_PASSWORD:?set REDIS_PASSWORD}@redis:6379
+      MOBSF_URL: http://mobsf:8000
+      MOBSF_API_KEY: ${MOBSF_API_KEY:?set MOBSF_API_KEY}
+      JWT_SECRET: ${JWT_SECRET:?set JWT_SECRET}
+      CORS_ORIGINS: ${CORS_ORIGINS:-http://localhost:8080}
+      UPLOAD_DIR: uploads/
+      TRUST_PROXY: ${TRUST_PROXY:-1}
+    depends_on:
+      mongo:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+    networks:
+      - data-net
+      - edge-net
+    volumes:
+      - uploads-data:/usr/src/app/uploads
+    security_opt:
+      - no-new-privileges:true
+    cap_drop:
+      - ALL
+    restart: unless-stopped
+    logging: *default-logging
+    healthcheck:
+      test: ["CMD", "node", "-e", "fetch('http://127.0.0.1:3001/api/health').then(r => process.exit(r.ok ? 0 : 1)).catch(() => process.exit(1))"]
+      interval: 15s
+      timeout: 5s
+      retries: 5
+      start_period: 15s
+
+  worker:
+    build: ./backend
+    command: ["node", "worker.js"]
+    init: true
+    environment:
+      NODE_ENV: production
+      PORT: 3001
+      MONGO_URI: mongodb://${MONGO_INITDB_ROOT_USERNAME:-mobsec}:${MONGO_INITDB_ROOT_PASSWORD:?set MONGO_INITDB_ROOT_PASSWORD}@mongo:27017/mobsfDB?authSource=admin
+      REDIS_URL: redis://:${REDIS_PASSWORD:?set REDIS_PASSWORD}@redis:6379
+      MOBSF_URL: http://mobsf:8000
+      MOBSF_API_KEY: ${MOBSF_API_KEY:?set MOBSF_API_KEY}
+      JWT_SECRET: ${JWT_SECRET:?set JWT_SECRET}
+      CORS_ORIGINS: ${CORS_ORIGINS:-http://localhost:8080}
+      UPLOAD_DIR: uploads/
+      TRUST_PROXY: ${TRUST_PROXY:-1}
+    depends_on:
+      mongo:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+    networks:
+      - data-net
+      - mobsf-net
+    volumes:
+      - uploads-data:/usr/src/app/uploads
+    security_opt:
+      - no-new-privileges:true
+    cap_drop:
+      - ALL
+    restart: unless-stopped
+    logging: *default-logging
+    healthcheck:
+      test: ["CMD", "node", "worker-health.js"]
+      interval: 15s
+      timeout: 10s
+      retries: 5
+      start_period: 15s
+
+  frontend:
+    build: ./frontend
+    ports:
+      - "127.0.0.1:${FRONTEND_PORT:-8080}:8080"
+    depends_on:
+      api:
+        condition: service_healthy
+    networks:
+      - edge-net
+    read_only: true
+    tmpfs:
+      - /tmp
+    security_opt:
+      - no-new-privileges:true
+    cap_drop:
+      - ALL
+    restart: unless-stopped
+    logging: *default-logging
+    healthcheck:
+      test: ["CMD-SHELL", "wget -qO- http://127.0.0.1:8080/ >/dev/null || exit 1"]
+      interval: 15s
+      timeout: 5s
+      retries: 5
+      start_period: 10s
 
   mongo:
-    image: mongo:6
-    ports:
-      - "127.0.0.1:27017:27017"
+    image: mongo:7.0
+    environment:
+      MONGO_INITDB_ROOT_USERNAME: ${MONGO_INITDB_ROOT_USERNAME:-mobsec}
+      MONGO_INITDB_ROOT_PASSWORD: ${MONGO_INITDB_ROOT_PASSWORD:?set MONGO_INITDB_ROOT_PASSWORD}
     volumes:
-      - mongo-data:/data/db
+      - mongo-data-v7:/data/db
     networks:
-      - mobsf-net
+      - data-net
+    restart: unless-stopped
+    logging: *default-logging
+    healthcheck:
+      test: ["CMD-SHELL", "mongosh --quiet --username \"$$MONGO_INITDB_ROOT_USERNAME\" --password \"$$MONGO_INITDB_ROOT_PASSWORD\" --authenticationDatabase admin --eval \"db.adminCommand('ping').ok\" | grep -q 1"]
+      interval: 15s
+      timeout: 5s
+      retries: 5
+      start_period: 20s
 
   redis:
-    image: redis:7-alpine
-    ports:
-      - "127.0.0.1:6379:6379"
+    image: redis:7.4-alpine
+    environment:
+      REDIS_PASSWORD: ${REDIS_PASSWORD:?set REDIS_PASSWORD}
+    command: ["sh", "-c", "exec redis-server --requirepass \"$$REDIS_PASSWORD\" --appendonly yes"]
     volumes:
       - redis-data:/data
     networks:
-      - mobsf-net
+      - data-net
+    restart: unless-stopped
+    logging: *default-logging
+    healthcheck:
+      test: ["CMD-SHELL", "REDISCLI_AUTH=\"$$REDIS_PASSWORD\" redis-cli ping | grep -q PONG"]
+      interval: 15s
+      timeout: 5s
+      retries: 5
+      start_period: 10s
 
   mobsf:
     image: opensecurity/mobile-security-framework-mobsf:v4.7.1
-    ports:
-      - "127.0.0.1:8000:8000"
     environment:
-      - MOBSF_API_KEY=${MOBSF_API_KEY:?set MOBSF_API_KEY}
+      MOBSF_API_KEY: ${MOBSF_API_KEY:?set MOBSF_API_KEY}
     networks:
       - mobsf-net
+    restart: unless-stopped
+    logging: *default-logging
 
 networks:
+  data-net:
+    driver: bridge
+    internal: true
+  edge-net:
+    driver: bridge
   mobsf-net:
     driver: bridge
 
 volumes:
-  mongo-data:
+  mongo-data-v7:
   redis-data:
+  uploads-data:

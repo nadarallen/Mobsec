@@ -2,3 +2,7 @@
 **/node_modules
 uploads
 logs
+tests
+vitest.config.js
+*.test.js
+.git

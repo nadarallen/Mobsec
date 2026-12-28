@@ -44,26 +44,35 @@ React (Vite) ──/api──> Express API ──> MongoDB (users, scans)
 | PDF | PDFKit | `backend/services/pdfService.js` |
 | Data | MongoDB, Mongoose | `backend/models` |
 
-## Run it locally
+## Run it in containers
+
+You need Docker and Docker Compose. The local setup serves plain HTTP on `127.0.0.1` only.
+
+1. Create `.env` from the root template:
+   ```bash
+   cp .env.example .env
+   ```
+   Fill in `MOBSF_API_KEY`, `JWT_SECRET`, `MONGO_INITDB_ROOT_PASSWORD`, and `REDIS_PASSWORD` using `openssl rand -hex 32` for each. Compose refuses to start if any secret is missing.
+2. Build and start all services (`api`, `worker`, `frontend`, `mongo`, `redis`, `mobsf`):
+   ```bash
+   docker compose up -d --build
+   ```
+   Only `frontend` publishes a port (`127.0.0.1:8080` by default, configurable via `FRONTEND_PORT`).
+   Note: `mongo:7.0` uses a new named volume (`mongo-data-v7`) with authentication enabled. Any old local data from `mongo:6` remains in the old `mongo-data` volume.
+
+## Run it locally for development
 
 You need Docker and Node.js 22.24 (see `.nvmrc`).
 
-1. Create `backend/.env` from the template:
+1. Create `.env` at the repo root (for Compose) and `backend/.env` from `backend/.env.example`:
    ```bash
+   cp .env.example .env
    cp backend/.env.example backend/.env
    ```
-   Set `MOBSF_API_KEY` and `JWT_SECRET` (32+ characters), each to its own value from `openssl rand -hex 32`.
-   There are no built-in fallbacks: the API refuses to start while either is empty or still holds
-   one of the old public placeholder values.
-2. Start MongoDB, Redis and MobSF (pinned to `v4.7.1`, ports bound to `127.0.0.1`), passing the same file so MobSF gets the same API key:
+   Set `MOBSF_API_KEY`, `JWT_SECRET`, `MONGO_INITDB_ROOT_PASSWORD`, and `REDIS_PASSWORD` in `.env`, and match `MOBSF_API_KEY`, `JWT_SECRET`, `MONGO_URI` (with `authSource=admin`), and `REDIS_URL` in `backend/.env`.
+2. Start only MongoDB, Redis, and MobSF with host ports bound to `127.0.0.1`:
    ```bash
-   docker compose --env-file backend/.env up -d
-   ```
-   Compose needs the key for every command, so pass `--env-file backend/.env` to the others too
-   (or export `MOBSF_API_KEY`):
-   ```bash
-   docker compose --env-file backend/.env config
-   docker compose --env-file backend/.env ps
+   docker compose -f docker-compose.yml -f docker-compose.dev.yml up -d mongo redis mobsf
    ```
 3. Create a test user and start the API (`seed.js` needs `SEED_EMAIL` and `SEED_PASSWORD`,
    and refuses to run with `NODE_ENV=production`):
