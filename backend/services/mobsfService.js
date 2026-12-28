@@ -4,17 +4,36 @@ import fs from 'fs';
 import { config } from '../config/env.js';
 import { logger } from '../utils/logger.js';
 
+export const UPLOAD_TIMEOUT_MS = 10 * 60 * 1000;
+export const SCAN_TIMEOUT_MS = 30 * 60 * 1000;
+export const REPORT_TIMEOUT_MS = 2 * 60 * 1000;
+export const MAX_CONTENT_LENGTH = 100 * 1024 * 1024; // 100 MiB
+
+const HASH_REGEX = /^[a-f0-9]{32}$/i;
+
 const getHeaders = (additionalHeaders = {}) => ({
     'Authorization': config.MOBSF_API_KEY,
     ...additionalHeaders
 });
 
+const sanitizeSnippet = (value) => {
+    if (value === undefined || value === null) return '';
+    let text = typeof value === 'string' ? value : JSON.stringify(value);
+    if (config.MOBSF_API_KEY) {
+        text = text.replaceAll(config.MOBSF_API_KEY, '[REDACTED]');
+    }
+    return text.replace(/[\r\n]+/g, ' ').slice(0, 200);
+};
+
 /**
  * Uploads APK to MobSF and triggers the full scan.
  * @param {string} filePath - Path to the local APK file
+ * @param {object} [options]
+ * @param {AbortSignal} [options.signal] - Optional abort signal
+ * @param {Function} [options.onScanning] - Optional callback invoked after upload succeeds
  * @returns {object} - MobSF final JSON report
  */
-export const analyzeAPK = async (filePath) => {
+export const analyzeAPK = async (filePath, { signal, onScanning } = {}) => {
     try {
         // Step 1: Upload APK
         logger.info(`Uploading file to MobSF: ${filePath}`);
@@ -25,12 +44,23 @@ export const analyzeAPK = async (filePath) => {
         const uploadResponse = await axios.post(`${config.MOBSF_URL}/api/v1/upload`, form, {
             headers: getHeaders(form.getHeaders()),
             maxBodyLength: Infinity,
-            maxContentLength: Infinity,
-            timeout: 10 * 60 * 1000
+            maxContentLength: MAX_CONTENT_LENGTH,
+            maxRedirects: 0,
+            timeout: UPLOAD_TIMEOUT_MS,
+            signal,
         });
 
-        const { hash, scan_type, file_name } = uploadResponse.data;
+        const { hash, scan_type, file_name } = uploadResponse.data || {};
+        if (typeof hash !== 'string' || !HASH_REGEX.test(hash)) {
+            const err = new Error('MobSF returned an invalid file hash');
+            err.unrecoverable = true;
+            throw err;
+        }
         logger.info(`Upload Success. Hash: ${hash}`);
+
+        if (typeof onScanning === 'function') {
+            await onScanning();
+        }
 
         // Step 2: Trigger Scan (Blocking Call)
         logger.info(`Triggering Scan for hash: ${hash}. This will take some time...`);
@@ -40,9 +70,12 @@ export const analyzeAPK = async (filePath) => {
         scanData.append('scan_type', scan_type);
         scanData.append('file_name', file_name);
 
-        const scanResponse = await axios.post(`${config.MOBSF_URL}/api/v1/scan`, scanData.toString(), {
+        await axios.post(`${config.MOBSF_URL}/api/v1/scan`, scanData.toString(), {
             headers: getHeaders({ 'Content-Type': 'application/x-www-form-urlencoded' }),
-            timeout: 30 * 60 * 1000
+            maxContentLength: MAX_CONTENT_LENGTH,
+            maxRedirects: 0,
+            timeout: SCAN_TIMEOUT_MS,
+            signal,
         });
 
         logger.info(`Scan Completed. Fetching JSON report for hash: ${hash}`);
@@ -53,7 +86,10 @@ export const analyzeAPK = async (filePath) => {
 
         const reportResponse = await axios.post(`${config.MOBSF_URL}/api/v1/report_json`, reportData.toString(), {
             headers: getHeaders({ 'Content-Type': 'application/x-www-form-urlencoded' }),
-            timeout: 2 * 60 * 1000
+            maxContentLength: MAX_CONTENT_LENGTH,
+            maxRedirects: 0,
+            timeout: REPORT_TIMEOUT_MS,
+            signal,
         });
 
         const parsed = parseReport(reportResponse.data);
@@ -66,12 +102,32 @@ export const analyzeAPK = async (filePath) => {
         };
 
     } catch (error) {
-        logger.error(`MobSF Integration Error: ${error.message}`);
-        if (error.response) {
-            logger.error(`MobSF Details: ${JSON.stringify(error.response.data)}`);
-            throw new Error(`MobSF Error: ${error.response.data.message || error.message}`);
+        const status = error.response?.status;
+        const code = error.code || 'UNKNOWN';
+        const detail = error.response
+            ? sanitizeSnippet(error.response.data?.message ?? error.response.data)
+            : sanitizeSnippet(error.message);
+
+        logger.error(
+            `MobSF Integration Error: status=${status ?? 'none'} code=${code} detail=${detail}`
+        );
+
+        const cleanError = new Error(
+            status ? `MobSF request failed with status ${status}` : `MobSF request failed (${code})`
+        );
+        if (status !== undefined) {
+            cleanError.statusCode = status;
+            if (status >= 400 && status < 500 && status !== 408 && status !== 429) {
+                cleanError.unrecoverable = true;
+            }
         }
-        throw error;
+        if (error.unrecoverable) {
+            cleanError.unrecoverable = true;
+        }
+        if (error.code) {
+            cleanError.code = error.code;
+        }
+        throw cleanError;
     }
 };
 

@@ -9,6 +9,7 @@ import {
 } from '../utils/fileHelpers.js';
 import { calculateAI_RiskScore } from '../services/mobsfService.js';
 import { logger } from '../utils/logger.js';
+import { SCAN_ERROR_MESSAGES, sanitizeScanErrorMessage } from '../utils/errorMessages.js';
 
 export const QUEUE_ENQUEUE_TIMEOUT_MS = 5000;
 
@@ -41,11 +42,21 @@ export const uploadAndScan = async (req, res, next) => {
         // Enqueue Job for BullMQ Task
         let timeoutId;
         try {
-            const addPromise = scanQueue.add('analyzeAPK', {
-                scanId: scan._id,
-                filePath: filePath,
-                userId: req.user._id
-            });
+            const addPromise = scanQueue.add(
+                'analyzeAPK',
+                {
+                    scanId: scan._id.toString(),
+                    filePath: filePath,
+                    userId: req.user._id.toString()
+                },
+                {
+                    jobId: scan._id.toString(),
+                    attempts: 3,
+                    backoff: { type: 'exponential', delay: 5000 },
+                    removeOnComplete: true,
+                    removeOnFail: { count: 100 }
+                }
+            );
             Promise.resolve(addPromise).catch(() => {});
             const timeoutPromise = new Promise((_, reject) => {
                 timeoutId = setTimeout(
@@ -58,7 +69,7 @@ export const uploadAndScan = async (req, res, next) => {
             logger.error(`Failed to enqueue scan ${scan._id}: ${queueError.message}`);
             await Scan.findByIdAndUpdate(scan._id, {
                 status: 'failed',
-                errorMessage: 'Analysis failed. Please try again.'
+                errorMessage: SCAN_ERROR_MESSAGES.GENERIC
             });
             cleanupFile(filePath);
             return res.status(503).json({ error: 'Scan queue is unavailable. Try again later.' });
@@ -86,8 +97,17 @@ export const uploadAndScan = async (req, res, next) => {
  */
 export const getUserScans = async (req, res, next) => {
     try {
-        const scans = await Scan.find({ user: req.user._id }).sort({ createdAt: -1 });
-        res.status(200).json(scans);
+        const scans = await Scan.find({ user: req.user._id })
+            .select('-fileHash -mobsfReportUrl')
+            .sort({ createdAt: -1 });
+        const sanitized = scans.map((s) => {
+            const obj = s.toObject();
+            if (obj.errorMessage) {
+                obj.errorMessage = sanitizeScanErrorMessage(obj.errorMessage);
+            }
+            return obj;
+        });
+        res.status(200).json(sanitized);
     } catch (error) {
         next(error);
     }
@@ -116,8 +136,15 @@ export const getScanStatus = async (req, res, next) => {
             riskAssessment = calculateAI_RiskScore(scan.securityScore);
         }
 
+        const scanObj = scan.toObject();
+        delete scanObj.fileHash;
+        delete scanObj.mobsfReportUrl;
+        if (scanObj.errorMessage) {
+            scanObj.errorMessage = sanitizeScanErrorMessage(scanObj.errorMessage);
+        }
+
         res.status(200).json({
-            ...scan.toObject(),
+            ...scanObj,
             riskAssessment
         });
     } catch (error) {

@@ -48,11 +48,11 @@ New deps allowed: zod, vitest, supertest, mongodb-memory-server (dev).
 ### M2 — Upload and scan pipeline (AG, high) — after M1 merged
 Owned: backend/middlewares/uploadMiddleware.js, backend/controllers/scanController.js, backend/routes/scanRoutes.js, backend/queues/**, backend/services/**, backend/utils/**, backend/models/Scan.js, backend/worker.js, backend/tests/**, backend/package.json + lock
 - [x] multer 2.x; verify ZIP magic bytes (`PK\x03\x04`) and the presence of AndroidManifest.xml before queuing; size limit from env, default 150 MB (F6).
-- [ ] Move the Worker to backend/worker.js (its own process); job timeout, 2 retries with backoff, removeOnComplete (F7).
-- [ ] Store a safe, generic errorMessage for users; log the detail server-side.
+- [x] Move the Worker to backend/worker.js (its own process); job timeout, 2 retries with backoff, removeOnComplete (F7).
+- [x] Store a safe, generic errorMessage for users; log the detail server-side.
 - [x] Validate :id as an ObjectId (400 otherwise); keep the ownership checks and add tests that user B can't read or download user A's scan.
 - [x] Report download: resolve inside UPLOAD_DIR and reject anything that escapes it.
-- [ ] MobSF client: timeouts, no key in logs; unit tests with mocked axios.
+- [x] MobSF client: timeouts, no key in logs; unit tests with mocked axios.
 
 ### M3 — Containers and infra (AG, high) — after M2 merged
 Owned: docker-compose.yml, backend/Dockerfile, backend/.dockerignore, frontend/Dockerfile, frontend/nginx.conf, frontend/.dockerignore, .env.example

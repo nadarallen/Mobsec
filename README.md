@@ -39,7 +39,7 @@ React (Vite) ──/api──> Express API ──> MongoDB (users, scans)
 |---|---|---|
 | Frontend | React 18, Vite, Tailwind CSS, Recharts | `frontend/src` |
 | API | Node.js, Express | `backend/server.js`, `backend/routes`, `backend/controllers` |
-| Queue and worker | BullMQ, ioredis | `backend/queues/scanQueue.js` |
+| Queue and worker | BullMQ, ioredis | `backend/queues/scanQueue.js`, `backend/worker.js` |
 | MobSF client | axios | `backend/services/mobsfService.js` |
 | PDF | PDFKit | `backend/services/pdfService.js` |
 | Data | MongoDB, Mongoose | `backend/models` |
@@ -80,13 +80,18 @@ You need Docker and Node.js 22.24 (see `.nvmrc`).
    ```bash
    npm run dev
    ```
-4. Start the frontend in a second terminal:
+4. Start the scan worker in another terminal (the backend requires both the API and worker processes):
+   ```bash
+   cd backend
+   npm run dev:worker
+   ```
+5. Start the frontend in a third terminal:
    ```bash
    cd frontend
    npm install
    npm run dev
    ```
-5. Open http://localhost:5173 and sign in with the test user you created.
+6. Open http://localhost:5173 and sign in with the test user you created.
 
 The Vite dev server forwards `/api` to the API. Both use `PORT` (from the shell or `backend/.env`),
 default 3001.
