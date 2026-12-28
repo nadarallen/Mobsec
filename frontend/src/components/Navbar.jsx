@@ -1,15 +1,13 @@
 import { useContext } from 'react';
-import { Link, useNavigate } from 'react-router';
+import { Link } from 'react-router';
 import { Shield, UploadCloud, LogOut, LayoutDashboard } from 'lucide-react';
 import { AuthContext } from '../context/AuthContext';
 
 export default function Navbar() {
     const { user, logout } = useContext(AuthContext);
-    const navigate = useNavigate();
 
     const handleLogout = () => {
         logout();
-        navigate('/login');
     };
 
     return (

@@ -62,8 +62,8 @@ Owned: docker-compose.yml, backend/Dockerfile, backend/.dockerignore, frontend/D
 
 ### M4 — Frontend auth and dependency refresh (CP) — after M1 merged
 Owned: frontend/**, backend/package.json + lock (version bumps only)
-- [ ] Handle 401 globally (logout and redirect); show the session-expired state; keep token handling in AuthContext only (F4, client side). Note in README that localStorage keeps tokens readable by any XSS; moving to httpOnly cookies is a later decision.
-- [ ] `npm audit --omit=dev` shows no high or critical issues in either package; React Router / Vite / axios on current minors.
+- [x] Handle 401 globally (logout and redirect); show the session-expired state; keep token handling in AuthContext only (F4, client side). Note in README that localStorage keeps tokens readable by any XSS; moving to httpOnly cookies is a later decision.
+- [x] `npm audit --omit=dev` shows no high or critical issues in either package; React Router / Vite / axios on current minors.
 
 ### M5 — CI (CP) — only after the user approves adding CI
 Owned: .github/workflows/ci.yml

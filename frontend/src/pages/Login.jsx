@@ -1,7 +1,6 @@
-import { useState, useContext, useEffect } from 'react';
-import { useNavigate } from 'react-router';
+import { useState, useContext, useEffect, useRef } from 'react';
 import { AuthContext } from '../context/AuthContext';
-import { SESSION_EXPIRED_KEY } from '../api';
+import { SESSION_EXPIRED_MSG } from '../api';
 import { Lock, Mail, ShieldAlert } from 'lucide-react';
 
 export default function Login() {
@@ -10,26 +9,36 @@ export default function Login() {
     const [error, setError] = useState('');
     const [loading, setLoading] = useState(false);
 
-    const { login } = useContext(AuthContext);
-    const navigate = useNavigate();
+    const {
+        login,
+        sessionExpired,
+        clearSessionExpired,
+        consumeSessionExpired,
+        sessionExpiredNoticeReset
+    } = useContext(AuthContext);
+    const lastNoticeReset = useRef(sessionExpiredNoticeReset);
 
     useEffect(() => {
-        const notice = sessionStorage.getItem(SESSION_EXPIRED_KEY);
-        if (notice) {
-            setError(notice);
-            sessionStorage.removeItem(SESSION_EXPIRED_KEY);
+        if (sessionExpired) {
+            setError(SESSION_EXPIRED_MSG);
+            consumeSessionExpired();
         }
-    }, []);
+        if (lastNoticeReset.current !== sessionExpiredNoticeReset) {
+            lastNoticeReset.current = sessionExpiredNoticeReset;
+            setError((currentError) =>
+                currentError === SESSION_EXPIRED_MSG ? '' : currentError
+            );
+        }
+    }, [sessionExpired, sessionExpiredNoticeReset, consumeSessionExpired]);
 
     const handleSubmit = async (e) => {
         e.preventDefault();
         setLoading(true);
         setError('');
+        clearSessionExpired();
 
         const res = await login(email, password);
-        if (res.success) {
-            navigate('/dashboard');
-        } else {
+        if (!res.success) {
             setError(res.error);
             setLoading(false);
         }

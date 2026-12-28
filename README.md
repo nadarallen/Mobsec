@@ -19,6 +19,7 @@ a count of high-severity findings and exposed secrets, plus a downloadable PDF s
 ## What works now
 
 - **Login** with JWT (bcrypt-hashed passwords, 1-hour sessions). There is no sign-up page yet, so you create a test user with the seed script.
+- **Token storage:** the JWT is kept in `localStorage`, so any script injected into the page (for example through an XSS vulnerability) can read it. Moving tokens to `httpOnly` cookies is a later decision.
 - **APK upload** with three checks: `.apk` extension, MIME type, and the ZIP magic bytes (`PK\x03\x04`), so a renamed file is rejected.
 - **Background scanning** with BullMQ on Redis. The upload returns `202` at once, and the dashboard polls for the result, so a slow MobSF scan never times out the request.
 - **Scan results** saved in MongoDB per user: MobSF security score, severity chart and OWASP Mobile Top 10 chart from MobSF's own findings, high-severity manifest and code findings, and secrets count. Users can only see their own scans.

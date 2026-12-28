@@ -1,13 +1,15 @@
-import { useContext } from 'react';
-import { BrowserRouter, Routes, Route, Navigate } from 'react-router';
+import { useContext, useEffect } from 'react';
+import { BrowserRouter, Routes, Route, Navigate, useLocation } from 'react-router';
 import { AuthProvider, AuthContext } from './context/AuthContext';
 import Navbar from './components/Navbar';
 import Login from './pages/Login';
 import Dashboard from './pages/Dashboard';
 import Upload from './pages/Upload';
+import getSafeReturnPath from './utils/getSafeReturnPath';
 
 function RequireAuth({ children }) {
-    const { user, loading } = useContext(AuthContext);
+    const { user, loading, manualLogout } = useContext(AuthContext);
+    const location = useLocation();
 
     if (loading) {
         return (
@@ -18,14 +20,25 @@ function RequireAuth({ children }) {
     }
 
     if (!user) {
-        return <Navigate to="/login" replace />;
+        return (
+            <Navigate
+                to="/login"
+                state={manualLogout ? undefined : { from: location }}
+                replace
+            />
+        );
     }
 
     return children;
 }
 
 function PublicOnlyLogin() {
-    const { user, loading } = useContext(AuthContext);
+    const { user, loading, manualLogout, clearManualLogout } = useContext(AuthContext);
+    const location = useLocation();
+
+    useEffect(() => {
+        if (manualLogout) clearManualLogout();
+    }, [manualLogout, clearManualLogout]);
 
     if (loading) {
         return (
@@ -36,7 +49,7 @@ function PublicOnlyLogin() {
     }
 
     if (user) {
-        return <Navigate to="/dashboard" replace />;
+        return <Navigate to={getSafeReturnPath(location.state?.from)} replace />;
     }
 
     return <Login />;

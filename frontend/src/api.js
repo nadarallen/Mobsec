@@ -3,25 +3,28 @@ import axios from 'axios';
 export const SESSION_EXPIRED_KEY = 'mobsf_session_expired';
 export const SESSION_EXPIRED_MSG = 'Your session has expired. Sign in again.';
 
-export const getStoredUser = () => {
-    try {
-        const raw = localStorage.getItem('mobsf_user');
-        if (!raw) return null;
-        const parsed = JSON.parse(raw);
-        return parsed && typeof parsed === 'object' ? parsed : null;
-    } catch {
-        localStorage.removeItem('mobsf_user');
-        return null;
-    }
+let authToken = null;
+let unauthorizedHandler = null;
+
+export const setAuthToken = (token) => {
+    authToken = typeof token === 'string' && token ? token : null;
+};
+
+export const setUnauthorizedHandler = (handler) => {
+    unauthorizedHandler = handler;
 };
 
 const api = axios.create();
 
 api.interceptors.request.use((config) => {
-    const user = getStoredUser();
-    if (user?.token) {
-        config.headers = config.headers || {};
-        config.headers.Authorization = `Bearer ${user.token}`;
+    config.headers = config.headers || {};
+    config.__authToken = authToken;
+    if (authToken) {
+        config.headers.Authorization = `Bearer ${authToken}`;
+    } else if (typeof config.headers.delete === 'function') {
+        config.headers.delete('Authorization');
+    } else {
+        delete config.headers.Authorization;
     }
     return config;
 });
@@ -34,9 +37,10 @@ api.interceptors.response.use(
         const isLoginCall = url.includes('/auth/login');
 
         if (status === 401 && !isLoginCall) {
-            localStorage.removeItem('mobsf_user');
-            sessionStorage.setItem(SESSION_EXPIRED_KEY, SESSION_EXPIRED_MSG);
-            window.dispatchEvent(new CustomEvent('mobsf:unauthorized'));
+            const failedToken = error.config?.__authToken;
+            if (failedToken && failedToken === authToken) {
+                unauthorizedHandler?.(failedToken);
+            }
         }
 
         return Promise.reject(error);

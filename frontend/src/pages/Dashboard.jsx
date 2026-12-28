@@ -80,6 +80,7 @@ export default function Dashboard() {
             }
         } catch (error) {
             if (!mountedRef.current) return;
+            if (error.response?.status === 401) return;
             setFetchError(error.response?.data?.error || 'Failed to load scans. Please try again.');
             const delay = retryDelayRef.current;
             retryDelayRef.current = Math.min(delay * 2, 60000);
