@@ -29,6 +29,11 @@ services:
       - edge-net
     volumes:
       - uploads-data:/usr/src/app/uploads
+    read_only: true
+    tmpfs:
+      - /tmp
+      - /usr/src/app/logs:uid=1000,gid=1000,mode=0700,size=64m
+    mem_limit: 512m
     security_opt:
       - no-new-privileges:true
     cap_drop:
@@ -67,6 +72,11 @@ services:
       - mobsf-net
     volumes:
       - uploads-data:/usr/src/app/uploads
+    read_only: true
+    tmpfs:
+      - /tmp
+      - /usr/src/app/logs:uid=1000,gid=1000,mode=0700,size=64m
+    mem_limit: 768m
     security_opt:
       - no-new-privileges:true
     cap_drop:
@@ -92,6 +102,7 @@ services:
     read_only: true
     tmpfs:
       - /tmp
+    mem_limit: 128m
     security_opt:
       - no-new-privileges:true
     cap_drop:
@@ -114,10 +125,20 @@ services:
       - mongo-data-v7:/data/db
     networks:
       - data-net
+    mem_limit: 1g
+    security_opt:
+      - no-new-privileges:true
+    cap_drop:
+      - ALL
+    cap_add:
+      - CHOWN
+      - SETGID
+      - SETUID
+      - DAC_OVERRIDE
     restart: unless-stopped
     logging: *default-logging
     healthcheck:
-      test: ["CMD-SHELL", "mongosh --quiet --username \"$$MONGO_INITDB_ROOT_USERNAME\" --password \"$$MONGO_INITDB_ROOT_PASSWORD\" --authenticationDatabase admin --eval \"db.adminCommand('ping').ok\" | grep -q 1"]
+      test: ["CMD", "mongosh", "--quiet", "--nodb", "--eval", "const c = new Mongo('mongodb://127.0.0.1:27017'); c.getDB('admin').auth(process.env.MONGO_INITDB_ROOT_USERNAME, process.env.MONGO_INITDB_ROOT_PASSWORD); quit(c.getDB('admin').runCommand({ ping: 1 }).ok ? 0 : 1)"]
       interval: 15s
       timeout: 5s
       retries: 5
@@ -127,11 +148,21 @@ services:
     image: redis:7.4-alpine
     environment:
       REDIS_PASSWORD: ${REDIS_PASSWORD:?set REDIS_PASSWORD}
-    command: ["sh", "-c", "exec redis-server --requirepass \"$$REDIS_PASSWORD\" --appendonly yes"]
+    command: ["sh", "-c", "exec redis-server --requirepass \"$$REDIS_PASSWORD\" --appendonly yes --maxmemory-policy noeviction"]
     volumes:
       - redis-data:/data
     networks:
       - data-net
+    mem_limit: 256m
+    security_opt:
+      - no-new-privileges:true
+    cap_drop:
+      - ALL
+    cap_add:
+      - CHOWN
+      - SETGID
+      - SETUID
+      - DAC_OVERRIDE
     restart: unless-stopped
     logging: *default-logging
     healthcheck:
@@ -147,6 +178,10 @@ services:
       MOBSF_API_KEY: ${MOBSF_API_KEY:?set MOBSF_API_KEY}
     networks:
       - mobsf-net
+    mem_limit: 3g
+    security_opt:
+      - no-new-privileges:true
+    # Do not drop capabilities on mobsf: it cannot be tested in this sandbox
     restart: unless-stopped
     logging: *default-logging
 

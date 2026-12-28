@@ -59,6 +59,12 @@ You need Docker and Docker Compose. The local setup serves plain HTTP on `127.0.
    ```
    Only `frontend` publishes a port (`127.0.0.1:8080` by default, configurable via `FRONTEND_PORT`).
    Note: `mongo:7.0` uses a new named volume (`mongo-data-v7`) with authentication enabled. Any old local data from `mongo:6` remains in the old `mongo-data` volume.
+3. Create a test user in the running stack (`seed.js` refuses to run with `NODE_ENV=production`). The first line waits twice: type the email and press Enter, then type a password of at least 10 characters (not echoed) and press Enter:
+   ```bash
+   read -r SEED_EMAIL && read -rs SEED_PASSWORD && export SEED_EMAIL SEED_PASSWORD
+   docker compose exec -e NODE_ENV=development -e SEED_EMAIL -e SEED_PASSWORD api node seed.js
+   unset SEED_EMAIL SEED_PASSWORD
+   ```
 
 ## Run it locally for development
 
