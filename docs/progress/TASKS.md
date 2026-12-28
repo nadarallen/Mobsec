@@ -3,9 +3,10 @@
 _Owner: coordinator. Read this first in every session. Detail goes in linked files; keep this one short._
 
 ## Handoff
-- **Goal right now:** Land PR #3 (`t3/mobsec-m0-m1-on-main`).
-- **Last verified state:** 2026-12-25. Re-review `docs/progress/reviews/pr3-rereview.md` approved `0f5e799` with minor fixes; its N1 to N6 are fixed. Backend 20 node:test + 82 vitest pass; frontend lint and build pass. The GitHub Actions run is untested.
-- **Next action:** Allen's OK to push, then confirm CI. `react-router-dom` upgrade to 7.x is done on branch `t3/mobsec-react-router`, waiting for approval to push.
+- **Goal right now:** M4 (expired sessions, dependency refresh) on branch `t3/mobsec-m4`, on top of M2 (`317ea80`). M3 is on `t3/mobsec-m2`; the two branches are not combined yet.
+- **Last verified state:** 2026-12-28, `c0bc03d`. Backend 20 node:test + 114 vitest pass; frontend lint and build pass; browser check of sign-in, expired session and return path against a mocked API passes. Review: PASS, no findings (`docs/progress/reviews/`). GitHub CI has not run.
+- **Audit (`npm audit --omit=dev`):** frontend 0. Backend 3 moderate (cron-parser and uuid through BullMQ 4); clearing them needs BullMQ 6, a major upgrade.
+- **Next action:** Allen's decisions: BullMQ 6, and pushing. Then combine M3 and M4.
 - **Blockers:** none. Open: set a fresh MobSF key and JWT secret wherever the old placeholders were used, and delete users made by the old seed.
 
 ## Board
