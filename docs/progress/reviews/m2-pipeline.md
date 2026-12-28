@@ -18,3 +18,13 @@ Verdict: PASS WITH FIXES
 
 - **Test suite (`npx --no-install vitest run`):** Could not run in this sandbox (`npx: command not found`).
 - **Git diff (`git diff aa89822..HEAD`):** Could not run in this sandbox (`.git` is a gitfile pointing outside the sandbox).
+
+## Coordinator's note (2026-12-28)
+
+Finding 1 is wrong, so no fix was made. The review could not read the installed package.
+
+- The installed BullMQ is 4.18.3. It raises `attemptsMade` when a try **starts** (`HINCRBY` in `prepareJobForProcessing`), so the value is 1, 2 and 3 during the three tries, and `attemptsMade >= maxAttempts` is true on the last one.
+- The live check (real API, worker, Redis and MongoDB, with a stand-in for MobSF) saw three calls and then a failed scan. Adding `+ 1` would give up one try too early.
+- BullMQ 5 counts differently, so this comparison must be checked again when the package is upgraded.
+
+Verdict after this note: PASS. The test suite and the live check, which the reviewer could not run, both passed in the coordinator's run.
