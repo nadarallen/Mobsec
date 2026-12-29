@@ -1,6 +1,6 @@
 # UI Polish Independent Review
 
-Verdict: PASS WITH FIXES
+Verdict: PASS
 
 ## Findings
 
@@ -26,3 +26,12 @@ Verdict: PASS WITH FIXES
 ## Unverified
 
 - **Browser rendering & runtime tests:** `npm`, `vitest`, and a headless browser were unavailable in this sandbox (`git` metadata was also inaccessible, so all files in `frontend/src/` and `frontend/tailwind.config.js` were read directly). Visual layout at 360 / 768 / 1440 px, keyboard tabbing in a live DOM, and automated tests remain unverified.
+
+## Second look
+
+- **Finding 1 (redirect timer):** Fixed. `frontend/src/pages/Upload.jsx:21,26-30,108-110` stores the timeout in `redirectTimerRef` and clears it in the `useEffect` cleanup on unmount.
+- **Finding 2 (primary button contrast):** Fixed. `Navbar.jsx:49`, `Login.jsx:144`, `Upload.jsx:229`, `Dashboard.jsx:242`, and `DashboardEmpty.jsx:38` now use `bg-brand-700 hover:bg-brand-800` with `text-white` (no `bg-brand-600` remains in `frontend/src`). Against `#ffffff`, `brand-700` (`#0369a1`) is ~5.82:1 and `brand-800` (`#075985`) is ~7.26:1.
+- **New fault checks:**
+  - *Timers and refs:* `Upload.jsx:21,26-30` cleans up `redirectTimerRef`; no new uncleaned timers found.
+  - *Content order & skeleton match:* `DashboardSkeleton.jsx:5-29` matches `Dashboard.jsx:257-282` (`order-1` KPIs, `order-2 lg:order-3` history, `order-3 lg:order-2` charts).
+  - *Screen reader duplication:* `DashboardSkeleton.jsx:3` uses a single `sr-only` status label; no duplicate interactive elements added.
