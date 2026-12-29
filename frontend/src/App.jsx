@@ -61,7 +61,7 @@ function App() {
             <BrowserRouter>
                 <div className="min-h-screen bg-gray-950 selection:bg-brand-500/30 font-sans overflow-x-clip">
                     <Navbar />
-                    <main className="container mx-auto px-4 py-8">
+                    <main className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
                         <Routes>
                             <Route path="/" element={<Navigate to="/dashboard" replace />} />
                             <Route path="/login" element={<PublicOnlyLogin />} />

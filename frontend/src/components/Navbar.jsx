@@ -1,58 +1,76 @@
 import { useContext } from 'react';
-import { Link } from 'react-router';
+import { Link, useLocation } from 'react-router';
 import { Shield, UploadCloud, LogOut, LayoutDashboard } from 'lucide-react';
 import { AuthContext } from '../context/AuthContext';
 
 export default function Navbar() {
     const { user, logout } = useContext(AuthContext);
+    const { pathname } = useLocation();
 
-    const handleLogout = () => {
-        logout();
-    };
+    const isDashboard = pathname === '/dashboard';
+    const isScan = pathname === '/scan';
+    const isLogin = pathname === '/login';
 
     return (
-        <nav className="glass sticky top-0 z-50">
+        <nav className="bg-gray-900 border-b border-gray-800 sticky top-0 z-50">
             <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
                 <div className="flex items-center justify-between h-16">
                     <div className="flex items-center">
-                        <Link to="/" className="flex items-center gap-2 group">
-                            <Shield className="h-8 w-8 text-brand-500 group-hover:text-brand-400 transition-colors" />
-                            <span className="font-bold text-xl tracking-tight text-white group-hover:text-gray-200 transition-colors">
-                                MobSF<span className="text-brand-500">Cloud</span>
-                            </span>
+                        <Link
+                            to="/"
+                            className="flex items-center gap-2 min-h-[44px] px-1 rounded-lg text-white hover:text-gray-200 transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-500"
+                        >
+                            <Shield className="h-7 w-7 text-brand-500 shrink-0" />
+                            <span className="font-bold text-xl tracking-tight">Mobsec</span>
                         </Link>
                     </div>
 
                     {user ? (
-                        <div className="flex items-center gap-1 sm:gap-6">
+                        <div className="flex items-center gap-2 sm:gap-4">
                             <Link
                                 to="/dashboard"
                                 aria-label="Dashboard"
-                                className="flex items-center justify-center sm:justify-start gap-2 min-w-[44px] min-h-[44px] sm:min-w-0 sm:min-h-0 text-gray-300 hover:text-white transition-colors"
+                                aria-current={isDashboard ? 'page' : undefined}
+                                className={`flex items-center justify-center gap-2 min-w-[44px] min-h-[44px] px-3 rounded-lg text-sm font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-500 ${
+                                    isDashboard
+                                        ? 'bg-gray-800 text-white border border-gray-700'
+                                        : 'text-gray-300 hover:text-white hover:bg-gray-800/60'
+                                }`}
                             >
-                                <LayoutDashboard className="h-5 w-5" />
-                                <span className="hidden sm:block">Dashboard</span>
+                                <LayoutDashboard className="h-5 w-5 shrink-0" />
+                                <span className="hidden sm:inline">Dashboard</span>
                             </Link>
                             <Link
                                 to="/scan"
                                 aria-label="New scan"
-                                className="flex items-center justify-center gap-2 min-w-[44px] min-h-[44px] sm:min-w-0 sm:min-h-0 px-2.5 py-2 sm:px-4 bg-brand-600 hover:bg-brand-500 text-white rounded-lg font-medium text-sm sm:text-base transition-all shadow-lg shadow-brand-500/30 whitespace-nowrap"
+                                aria-current={isScan ? 'page' : undefined}
+                                className={`flex items-center justify-center gap-2 min-w-[44px] min-h-[44px] px-3 sm:px-4 rounded-lg text-sm font-medium transition-colors whitespace-nowrap focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-500 ${
+                                    isScan
+                                        ? 'bg-gray-800 text-white border border-gray-700'
+                                        : 'bg-brand-600 hover:bg-brand-500 text-white'
+                                }`}
                             >
                                 <UploadCloud className="h-5 w-5 shrink-0" />
                                 <span className="hidden sm:inline">New scan</span>
                             </Link>
-                            <div className="hidden sm:block h-6 w-px bg-gray-700 mx-1 sm:mx-2"></div>
+                            <div className="hidden sm:block h-6 w-px bg-gray-800" aria-hidden="true" />
                             <button
-                                onClick={handleLogout}
+                                type="button"
+                                onClick={logout}
                                 aria-label="Sign out"
-                                className="flex items-center justify-center gap-2 min-w-[44px] min-h-[44px] sm:min-w-0 sm:min-h-0 text-gray-400 hover:text-danger-500 transition-colors p-1"
+                                className="flex items-center justify-center gap-2 min-w-[44px] min-h-[44px] px-3 rounded-lg text-sm font-medium text-gray-300 hover:text-danger-400 hover:bg-gray-800/60 transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-500"
                             >
-                                <LogOut className="h-5 w-5" />
+                                <LogOut className="h-5 w-5 shrink-0" />
+                                <span className="hidden md:inline">Sign out</span>
                             </button>
                         </div>
                     ) : (
-                        <div className="flex gap-4">
-                            <Link to="/login" className="text-gray-300 hover:text-white px-3 py-2 font-medium transition-colors">
+                        <div className="flex items-center">
+                            <Link
+                                to="/login"
+                                aria-current={isLogin ? 'page' : undefined}
+                                className="flex items-center min-h-[44px] px-3 rounded-lg text-sm font-medium text-gray-200 hover:text-white hover:bg-gray-800/60 transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-500"
+                            >
                                 Sign in
                             </Link>
                         </div>
