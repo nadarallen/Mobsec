@@ -47,7 +47,7 @@ export default function Navbar() {
                                 className={`flex items-center justify-center gap-2 min-w-[44px] min-h-[44px] px-3 sm:px-4 rounded-lg text-sm font-medium transition-colors whitespace-nowrap focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-500 ${
                                     isScan
                                         ? 'bg-gray-800 text-white border border-gray-700'
-                                        : 'bg-brand-600 hover:bg-brand-500 text-white'
+                                        : 'bg-brand-700 hover:bg-brand-800 text-white'
                                 }`}
                             >
                                 <UploadCloud className="h-5 w-5 shrink-0" />

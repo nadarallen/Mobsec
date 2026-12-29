@@ -31,16 +31,14 @@ export default function KpiCards({ scans, avgScore }) {
     return (
         <div className="grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4">
             {stats.map((stat) => (
-                <div key={stat.title} className="surface-card p-3 sm:p-4">
-                    <div className="flex items-start justify-between gap-2">
-                        <div className="min-w-0">
-                            <p className="text-gray-300 text-xs sm:text-sm font-medium truncate">
-                                {stat.title}
-                            </p>
-                            <p className="text-2xl sm:text-3xl font-bold text-white mt-1 tabular-nums">
-                                {stat.val}
-                            </p>
-                        </div>
+                <div key={stat.title} className="surface-card p-3 sm:p-4 flex flex-col justify-between gap-2">
+                    <p className="text-gray-300 text-xs sm:text-sm font-medium">
+                        {stat.title}
+                    </p>
+                    <div className="flex items-center justify-between gap-2">
+                        <p className="text-2xl sm:text-3xl font-bold text-white tabular-nums">
+                            {stat.val}
+                        </p>
                         <div className={`p-2 rounded-lg bg-gray-800 ${stat.color} shrink-0`}>
                             <stat.icon className="h-4 w-4 sm:h-5 sm:w-5" aria-hidden="true" />
                         </div>

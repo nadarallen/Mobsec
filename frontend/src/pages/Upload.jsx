@@ -19,10 +19,16 @@ export default function Upload() {
     const [queued, setQueued] = useState(false);
 
     const fileInputRef = useRef(null);
+    const redirectTimerRef = useRef(null);
     const navigate = useNavigate();
 
     useEffect(() => {
         document.title = 'New scan, Mobsec';
+        return () => {
+            if (redirectTimerRef.current) {
+                clearTimeout(redirectTimerRef.current);
+            }
+        };
     }, []);
 
     const handleDragOver = (e) => {
@@ -102,7 +108,7 @@ export default function Upload() {
             setUploading(false);
             setQueued(true);
 
-            setTimeout(() => {
+            redirectTimerRef.current = setTimeout(() => {
                 navigate('/dashboard');
             }, 1000);
         } catch (err) {
@@ -227,7 +233,7 @@ export default function Upload() {
                                 type="button"
                                 onClick={handleUpload}
                                 disabled={isBusy}
-                                className="w-full sm:w-auto min-h-[44px] flex items-center justify-center gap-2 px-6 py-2.5 bg-brand-600 hover:bg-brand-500 disabled:bg-gray-700 text-white rounded-lg font-medium text-sm transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-500"
+                                className="w-full sm:w-auto min-h-[44px] flex items-center justify-center gap-2 px-6 py-2.5 bg-brand-700 hover:bg-brand-800 disabled:bg-gray-700 text-white rounded-lg font-medium text-sm transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-500"
                             >
                                 {queued ? (
                                     <>

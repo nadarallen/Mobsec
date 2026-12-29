@@ -241,7 +241,7 @@ export default function Dashboard() {
                         type="button"
                         onClick={handleRetry}
                         disabled={retrying}
-                        className="inline-flex items-center gap-2 min-h-[44px] px-4 py-2 bg-brand-600 hover:bg-brand-500 text-white rounded-lg font-medium text-sm transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-500 disabled:opacity-60"
+                        className="inline-flex items-center gap-2 min-h-[44px] px-4 py-2 bg-brand-700 hover:bg-brand-800 text-white rounded-lg font-medium text-sm transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-500 disabled:opacity-60"
                     >
                         {retrying ? (
                             <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />
