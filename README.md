@@ -8,13 +8,18 @@ a count of high-severity findings and exposed secrets, plus a downloadable PDF s
 
 ## Screenshots
 
-![Mobsec dashboard showing a scan summary, severity chart, and OWASP Mobile Top 10 chart](docs/images/dashboard.png)
+![Mobsec dashboard with totals, findings by severity, OWASP Mobile Top 10 and the scan history](docs/images/dashboard.png)
 
-| New scan | Mobile dashboard | PDF report |
+| Sign in | First visit | New scan |
 |---|---|---|
-| ![New scan upload form](docs/images/new-scan.png) | ![Mobsec dashboard on mobile](docs/images/dashboard-mobile.png) | ![Downloaded PDF summary report](docs/images/pdf-report.png) |
+| ![Sign-in page](docs/images/sign-in.png) | ![Dashboard before the first scan, with the three steps](docs/images/dashboard-empty.png) | ![New scan page with the upload area](docs/images/new-scan.png) |
 
-*Shown: a real MobSF v4.7.1 scan of InsecureBankv2, a public training app that is vulnerable on purpose.*
+| Tablet | Phone | PDF report |
+|---|---|---|
+| ![Dashboard on a tablet](docs/images/dashboard-tablet.png) | ![Dashboard on a phone](docs/images/dashboard-mobile.png) | ![First page of the PDF report](docs/images/pdf-report.png) |
+
+*The app pictures use made-up sample scans. The PDF page comes from a real MobSF v4.7.1 scan of
+InsecureBankv2, a public training app that is vulnerable on purpose; the signer's name is covered.*
 
 ## What works now
 
@@ -24,6 +29,8 @@ a count of high-severity findings and exposed secrets, plus a downloadable PDF s
 - **Background scanning** with BullMQ on Redis. The upload returns `202` at once, and the dashboard polls for the result, so a slow MobSF scan never times out the request.
 - **Scan results** saved in MongoDB per user: MobSF security score, severity chart and OWASP Mobile Top 10 chart from MobSF's own findings, high-severity manifest and code findings, and secrets count. Users can only see their own scans.
 - **Risk label** (`Low Risk` at 80+, `Medium Risk` at 50–79, `High Risk` below 50, or `Not rated` if MobSF did not return a score) from `backend/services/mobsfService.js`.
+- **Clear states:** the dashboard shows a first-scan guide, loading placeholders, and an error with a way to go on. A failed scan says why and offers "Try again", which opens the upload page. An expired session signs you out with a message.
+- **Works on phones, tablets and desktops**, with keyboard focus, labelled controls and reduced motion supported.
 - **PDF summary** generated with PDFKit, downloadable from the dashboard: lists high-severity findings, dangerous permissions, a count of possible secrets (never their values), and a checklist of what MobSF reported.
 - **Hardening:** Helmet headers, rate limits per IP (100 requests per 15 minutes on `/api`, 600 per 15 minutes on `GET /api/scans`, 10 per 15 minutes on `/api/auth`), central error handling, and Winston logs.
 
@@ -113,7 +120,15 @@ default 3001.
 | `TRUST_PROXY` | no | `0` (number of proxy hops) |
 | `NODE_ENV` | no | `production` (template sets `development`) |
 
-Run the backend tests (`node:test` plus `vitest`) with `cd backend && npm test` (no MongoDB, Redis or MobSF needed).
+## Tests and checks
+
+| Check | Command | Covers |
+|---|---|---|
+| Backend tests | `cd backend && npm test` | 20 `node:test` and 114 `vitest` tests. No MongoDB, Redis or MobSF needed. |
+| Frontend lint | `cd frontend && npm run lint` | ESLint, no warnings allowed |
+| Frontend build | `cd frontend && npm run build` | Production build in `frontend/dist` |
+
+The frontend has no automated tests yet.
 
 ## API
 
@@ -141,7 +156,6 @@ All `/api/scans` routes need `Authorization: Bearer <token>`.
 - Registration is an open API endpoint (`POST /api/auth/register`) with no sign-up page.
 - The score and findings come from MobSF static analysis only.
 - APKs and PDFs are stored on local disk.
-- `react-router-dom` has an open advisory judged not reachable here; an upgrade is planned.
 
 ## Security notes
 

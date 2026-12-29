@@ -124,8 +124,8 @@ export default function ScanHistory({ scans, downloadError, onDownload }) {
                 </div>
             )}
 
-            {/* Mobile list view */}
-            <ul className="md:hidden divide-y divide-gray-800">
+            {/* Phone and tablet list view */}
+            <ul className="lg:hidden divide-y divide-gray-800">
                 {scans.map((scan) => {
                     const hasScore = typeof scan.securityScore === 'number' && !Number.isNaN(scan.securityScore);
                     const scoreInfo = hasScore ? getScoreInfo(scan.securityScore) : null;
@@ -168,8 +168,8 @@ export default function ScanHistory({ scans, downloadError, onDownload }) {
                 })}
             </ul>
 
-            {/* Desktop/tablet table view */}
-            <div className="hidden md:block overflow-x-auto">
+            {/* Desktop table view */}
+            <div className="hidden lg:block overflow-x-auto">
                 <table className="w-full text-left border-collapse">
                     <thead>
                         <tr className="border-b border-gray-800">
@@ -188,7 +188,7 @@ export default function ScanHistory({ scans, downloadError, onDownload }) {
                             return (
                                 <tr key={scan._id} className="hover:bg-gray-800/40 transition-colors">
                                     <td className="py-4 pr-4 text-white font-medium align-top">
-                                        <div className="flex items-start gap-2 max-w-xs">
+                                        <div className="flex items-start gap-2 max-w-64 xl:max-w-xs">
                                             <FileWarning className="h-4 w-4 text-brand-400 shrink-0 mt-0.5" aria-hidden="true" />
                                             <div className="min-w-0">
                                                 <span className="block truncate" title={scan.fileName}>
