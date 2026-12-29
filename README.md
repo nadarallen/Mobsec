@@ -1,5 +1,7 @@
 # Mobsec
 
+> **Where the code is:** this page describes the newest version, on the [`t3/mobsec-m4`](https://github.com/nadarallen/Mobsec/tree/t3/mobsec-m4) branch. The `main` branch still has an earlier version, so check out that branch to run what you see here.
+
 A web dashboard for scanning Android APKs with [MobSF](https://github.com/MobSF/Mobile-Security-Framework-MobSF).
 You upload an APK, a background worker sends it to MobSF, and the dashboard shows the security score,
 a count of high-severity findings and exposed secrets, plus a downloadable PDF summary.
@@ -8,38 +10,60 @@ a count of high-severity findings and exposed secrets, plus a downloadable PDF s
 
 ## Screenshots
 
-![Mobsec dashboard showing a scan summary, severity chart, and OWASP Mobile Top 10 chart](docs/images/dashboard.png)
+![Mobsec dashboard with totals, findings by severity, OWASP Mobile Top 10 and the scan history](docs/images/dashboard.png)
 
-| New scan | Mobile dashboard | PDF report |
+| Sign in | First visit | New scan |
 |---|---|---|
-| ![New scan upload form](docs/images/new-scan.png) | ![Mobsec dashboard on mobile](docs/images/dashboard-mobile.png) | ![Downloaded PDF summary report](docs/images/pdf-report.png) |
+| ![Sign-in page](docs/images/sign-in.png) | ![Dashboard before the first scan, with the three steps](docs/images/dashboard-empty.png) | ![New scan page with the upload area](docs/images/new-scan.png) |
 
-*Shown: a real MobSF v4.7.1 scan of InsecureBankv2, a public training app that is vulnerable on purpose.*
+| Tablet | Phone | PDF report |
+|---|---|---|
+| ![Dashboard on a tablet](docs/images/dashboard-tablet.png) | ![Dashboard on a phone](docs/images/dashboard-mobile.png) | ![First page of the PDF report](docs/images/pdf-report.png) |
+
+*The app pictures use made-up sample scans. The PDF page comes from a real MobSF v4.7.1 scan of
+InsecureBankv2, a public training app that is vulnerable on purpose; the signer's name is covered.*
 
 ## What works now
 
 - **Login** with JWT (bcrypt-hashed passwords, 1-hour sessions). There is no sign-up page yet, so you create a test user with the seed script.
+- **Token storage:** the JWT is kept in `localStorage`, so any script injected into the page (for example through an XSS vulnerability) can read it. Moving tokens to `httpOnly` cookies is a later decision.
 - **APK upload** with three checks: `.apk` extension, MIME type, and the ZIP magic bytes (`PK\x03\x04`), so a renamed file is rejected.
 - **Background scanning** with BullMQ on Redis. The upload returns `202` at once, and the dashboard polls for the result, so a slow MobSF scan never times out the request.
 - **Scan results** saved in MongoDB per user: MobSF security score, severity chart and OWASP Mobile Top 10 chart from MobSF's own findings, high-severity manifest and code findings, and secrets count. Users can only see their own scans.
 - **Risk label** (`Low Risk` at 80+, `Medium Risk` at 50–79, `High Risk` below 50, or `Not rated` if MobSF did not return a score) from `backend/services/mobsfService.js`.
+- **Clear states:** the dashboard shows a first-scan guide, loading placeholders, and an error with a way to go on. A failed scan says why and offers "Try again", which opens the upload page. An expired session signs you out with a message.
+- **Works on phones, tablets and desktops**, with keyboard focus, labelled controls and reduced motion supported.
 - **PDF summary** generated with PDFKit, downloadable from the dashboard: lists high-severity findings, dangerous permissions, a count of possible secrets (never their values), and a checklist of what MobSF reported.
 - **Hardening:** Helmet headers, rate limits per IP (100 requests per 15 minutes on `/api`, 600 per 15 minutes on `GET /api/scans`, 10 per 15 minutes on `/api/auth`), central error handling, and Winston logs.
 
 ## How it works
 
+MobSF is a strong scanner for Android apps, but one scan can take minutes and its report is long. Mobsec puts a queue in front of it and a short, readable dashboard behind it.
+
+```mermaid
+flowchart LR
+    User["Browser<br/>(React)"] -->|"upload APK"| API["Express API"]
+    API -->|"scan: pending"| DB[("MongoDB")]
+    API -->|"job"| Queue["BullMQ queue<br/>(Redis)"]
+    Queue --> Worker["Worker"]
+    Worker -->|"upload, scan, report"| MobSF["MobSF"]
+    Worker -->|"score and findings"| DB
+    Worker --> PDF["PDF report"]
+    User -->|"asks for progress"| API
 ```
-React (Vite) ──/api──> Express API ──> MongoDB (users, scans)
-                           │
-                           └─> BullMQ queue (Redis) ──> worker ──> MobSF REST API
-                                                            └──> PDF report on disk
-```
+
+1. **Sign in.** The API checks the password and returns a token that is valid for one hour.
+2. **Upload.** The API checks that the file really is an APK, saves a scan with the status `pending`, puts a job in the queue and answers at once with `202`.
+3. **Scan.** The worker takes the job (two at a time), sends the APK to MobSF, starts the scan and fetches the JSON report. The status changes to `uploading`, then `scanning`.
+4. **Shorten.** The worker keeps what matters: the score, how many findings of each severity, the OWASP Mobile Top 10 groups and how many secrets were found.
+5. **Report.** It writes the PDF, which also lists dangerous permissions, saves the results and sets the status to `completed`. If a step fails, the job is tried up to 3 times, or fails at once when trying again can't help. Then the scan becomes `failed`, with a reason the user can read.
+6. **Show.** The dashboard asks for progress until the scan is done, then draws the charts. Every query is limited to the signed-in user.
 
 | Part | Tech | Code |
 |---|---|---|
 | Frontend | React 18, Vite, Tailwind CSS, Recharts | `frontend/src` |
 | API | Node.js, Express | `backend/server.js`, `backend/routes`, `backend/controllers` |
-| Queue and worker | BullMQ, ioredis | `backend/queues/scanQueue.js` |
+| Queue and worker | BullMQ, ioredis | `backend/queues/scanQueue.js`, `backend/worker.js` |
 | MobSF client | axios | `backend/services/mobsfService.js` |
 | PDF | PDFKit | `backend/services/pdfService.js` |
 | Data | MongoDB, Mongoose | `backend/models` |
@@ -80,13 +104,18 @@ You need Docker and Node.js 22.24 (see `.nvmrc`).
    ```bash
    npm run dev
    ```
-4. Start the frontend in a second terminal:
+4. Start the scan worker in another terminal (the backend requires both the API and worker processes):
+   ```bash
+   cd backend
+   npm run dev:worker
+   ```
+5. Start the frontend in a third terminal:
    ```bash
    cd frontend
    npm install
    npm run dev
    ```
-5. Open http://localhost:5173 and sign in with the test user you created.
+6. Open http://localhost:5173 and sign in with the test user you created.
 
 The Vite dev server forwards `/api` to the API. Both use `PORT` (from the shell or `backend/.env`),
 default 3001.
@@ -103,11 +132,19 @@ default 3001.
 | `PORT` | no | `3001` |
 | `MOBSF_URL` | no | `http://localhost:8000` |
 | `UPLOAD_DIR` | no | `uploads/` |
-| `MAX_FILE_SIZE` | no | `524288000` (500 MB) |
+| `MAX_FILE_SIZE` | no | `157286400` (150 MB) |
 | `TRUST_PROXY` | no | `0` (number of proxy hops) |
 | `NODE_ENV` | no | `production` (template sets `development`) |
 
-Run the backend tests (`node:test` plus `vitest`) with `cd backend && npm test` (no MongoDB, Redis or MobSF needed).
+## Tests and checks
+
+| Check | Command | Covers |
+|---|---|---|
+| Backend tests | `cd backend && npm test` | 20 `node:test` and 114 `vitest` tests. No MongoDB, Redis or MobSF needed. |
+| Frontend lint | `cd frontend && npm run lint` | ESLint, no warnings allowed |
+| Frontend build | `cd frontend && npm run build` | Production build in `frontend/dist` |
+
+The frontend has no automated tests yet.
 
 ## API
 
@@ -135,7 +172,6 @@ All `/api/scans` routes need `Authorization: Bearer <token>`.
 - Registration is an open API endpoint (`POST /api/auth/register`) with no sign-up page.
 - The score and findings come from MobSF static analysis only.
 - APKs and PDFs are stored on local disk.
-- `react-router-dom` has an open advisory judged not reachable here; an upgrade is planned.
 
 ## Security notes
 
